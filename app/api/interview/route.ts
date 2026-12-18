@@ -33,7 +33,8 @@ export async function POST(req: Request) {
     payload = JSON.parse(raw)
   } catch { return fail('ข้อมูลไม่ถูกต้อง', 400) }
   if (!payload || typeof payload !== 'object') return fail('ข้อมูลไม่ถูกต้อง', 400)
-  const { language, index, answer } = payload as Record<string, unknown>
+  const { language, index, answer, consent } = payload as Record<string, unknown>
+  if (consent !== true) return fail('ต้องยินยอมก่อนส่งข้อความให้ AI', 400)
   if (typeof language !== 'string' || !Object.prototype.hasOwnProperty.call(prompts, language) || typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= 5 || typeof answer !== 'string' || !answer.trim() || answer.length > 2500) return fail('ตรวจสอบคำตอบอีกครั้ง', 400)
   // Quota is shared across server instances; fail closed before calling provider.
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
