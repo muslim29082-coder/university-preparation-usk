@@ -940,3 +940,20 @@
     font-size: 12px;
   }
 }
+.uskTop nav{overflow-x:auto}
+@media(max-width:580px){.uskTop nav{display:grid;grid-template-columns:repeat(3,1fr)}.uskTop nav a{padding:6px 1px;font-size:12px}}
+.planner .learn{min-width:0;overflow-wrap:anywhere;color:var(--ink);text-decoration:none}
+.planner .learn form,.findBooks,.shelf{display:grid;gap:14px;margin:16px 0}
+.findBooks{grid-template-columns:2fr 1fr}
+.shelf{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.planner .learn form label{display:block;color:var(--ink);font-weight:600}
+.planner .learn :is(input:not([type=checkbox]),textarea,select){display:block;min-width:0;width:100%;max-width:100%;padding:10px;border-radius:12px;border:1px solid var(--edge);background:var(--paper);color:var(--ink);font-size:16px;font-weight:400}
+.planner .learn textarea{min-height:110px}
+.planner .learn :is(button,a){display:inline-block;background:var(--soft);color:var(--green);padding:9px 13px;border-radius:12px;font-weight:650;margin:5px 6px 5px 0}
+.planner .learn form button:first-of-type{background:#087769;color:white}
+.planner .learn p{white-space:pre-wrap;margin:10px 0}
+.planner .learn h3{font-size:20px;margin:8px 0}
+.planner .learn b,.planner .handin summary{color:var(--green);font-weight:700;cursor:pointer}
+.planner .handin{width:100%;padding:12px;margin:8px 0;background:var(--base);border-radius:14px}
+.planner .assigned li{display:block}
+.planner .learn form>*{min-width:0}

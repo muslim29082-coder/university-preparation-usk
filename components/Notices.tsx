@@ -1,4 +1,5 @@
 "use client";
+import { Library } from "./Learning";
 import { Management } from "./Assignments";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase";
@@ -211,7 +212,7 @@ export function Admin({ board }: { board: Board }) {
         </div>
       </section>
       <nav className="tabs adminTabs">
-        {["Announcements", "Members", "Assignments"].map((t) => (
+        {["Announcements", "Members", "Assignments", "Library"].map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
@@ -222,7 +223,9 @@ export function Admin({ board }: { board: Board }) {
           </button>
         ))}
       </nav>
-      {tab !== "Announcements" ? (
+      {tab === "Library" ? (
+        <Library manage />
+      ) : tab !== "Announcements" ? (
         <Management members={tab === "Members"} />
       ) : (
         <div className="workspace studio">

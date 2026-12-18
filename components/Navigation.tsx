@@ -8,6 +8,7 @@ const routes = [
   ["/todos", "Tasks", "tasks"],
   ["/calendar", "Calendar", "date"],
   ["/journey", "Journey", "route"],
+  ["/library", "Library", "book"],
   ["/profile", "Profile", "person"],
 ] as const;
 export default function Navigation() {

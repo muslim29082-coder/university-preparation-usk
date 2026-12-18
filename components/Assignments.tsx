@@ -1,4 +1,5 @@
 "use client";
+import { Submission, type Work } from "./Learning";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 
@@ -10,6 +11,7 @@ type Member = {
   cohort: string;
 };
 type Task = {
+  usk_submissions?: Work | null;
   batch: string;
   recipient: string;
   title: string;
@@ -47,7 +49,9 @@ export function useAssignments(uid: string, admin = false) {
       while (live) {
         let q = db
           .from("usk_assignments")
-          .select("batch,recipient,title,instructions,deadline,done")
+          .select(
+            "batch,recipient,title,instructions,deadline,done,usk_submissions(answer,url,sent,state,score,feedback,revision)",
+          )
           .order("deadline")
           .order("batch")
           .order("recipient")
@@ -55,7 +59,14 @@ export function useAssignments(uid: string, admin = false) {
         if (!admin) q = q.eq("recipient", uid);
         const result = await q;
         if (result.error) throw result.error;
-        data.push(...result.data);
+        data.push(
+          ...result.data.map((r) => ({
+            ...r,
+            usk_submissions: Array.isArray(r.usk_submissions)
+              ? r.usk_submissions[0]
+              : r.usk_submissions,
+          })),
+        );
         if (result.data.length < 200) break;
       }
       if (live) {
@@ -133,7 +144,10 @@ export function Assigned({
           </button>
         )}
       </div>
-      <p>Only your completion status is shared with admins.</p>
+      <p>
+        Admins see your status and submissions. Checking a task does not submit
+        it.
+      </p>
       <p role="alert">{error}</p>
       <ul>
         {rows.slice(0, expanded ? rows.length : 3).map((t) => (
@@ -161,6 +175,7 @@ export function Assigned({
                 <span className="directions">{t.instructions}</span>
               </span>
             </label>
+            <Submission row={t} reload={reload} />
           </li>
         ))}
       </ul>
@@ -322,17 +337,15 @@ export function Management({ members }: { members: boolean }) {
                 const batch = crypto.randomUUID();
                 run(
                   () =>
-                    db
-                      .from("usk_assignments")
-                      .insert(
-                        recipients.map((m) => ({
-                          batch,
-                          recipient: m.member_id,
-                          title: title.trim(),
-                          instructions: instructions.trim(),
-                          deadline,
-                        })),
-                      ),
+                    db.from("usk_assignments").insert(
+                      recipients.map((m) => ({
+                        batch,
+                        recipient: m.member_id,
+                        title: title.trim(),
+                        instructions: instructions.trim(),
+                        deadline,
+                      })),
+                    ),
                   "Assigned to " + recipients.length + " students.",
                   () => {
                     setTitle("");
@@ -447,17 +460,29 @@ export function Management({ members }: { members: boolean }) {
                       Due {dateLabel(first.deadline)} · {done} of {rows.length}{" "}
                       complete
                     </small>
+                    <p>
+                      {rows.filter((r) => r.usk_submissions).length} submitted ·{" "}
+                      {
+                        rows.filter(
+                          (r) => r.usk_submissions?.state === "Submitted",
+                        ).length
+                      }{" "}
+                      awaiting review
+                    </p>
                     <progress value={done} max={rows.length} />
                     <p className="directions">{first.instructions}</p>
                     <details>
                       <summary>View recipients</summary>
                       {rows.map((r) => (
-                        <div className="row" key={r.recipient}>
-                          <span>
-                            {people.find((m) => m.member_id === r.recipient)
-                              ?.account || "Member"}
-                          </span>
-                          <b>{r.done ? "Done" : "Open"}</b>
+                        <div key={r.recipient}>
+                          <div className="row">
+                            <span>
+                              {people.find((m) => m.member_id === r.recipient)
+                                ?.account || "Member"}
+                            </span>
+                            <b>{r.done ? "Done" : "Open"}</b>
+                          </div>
+                          <Submission row={r} admin reload={reload} />
                         </div>
                       ))}
                     </details>
@@ -468,7 +493,7 @@ export function Management({ members }: { members: boolean }) {
                           confirm(
                             "Remove “" +
                               first.title +
-                              "” and completion history for all " +
+                              "” and all submissions, reviews and completion history for all " +
                               rows.length +
                               " recipients?",
                           )

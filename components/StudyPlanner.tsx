@@ -1,4 +1,5 @@
 "use client";
+import { Library } from "./Learning";
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Assigned, useAssignments } from "./Assignments";
@@ -307,7 +308,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
           </button>
         </div>
       </div>
-      {path === "/admin" ? (
+      {path === "/library" ? (
+        <Library />
+      ) : path === "/admin" ? (
         <Admin board={notices} />
       ) : path === "/journey" || path === "/profile" ? (
         model.status ? (
