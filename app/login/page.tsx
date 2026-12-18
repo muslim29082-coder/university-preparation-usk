@@ -10,8 +10,48 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  const [checking, setChecking] = useState(false)
+  const [status, setStatus] = useState('')
+
+  async function checkConnection() {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim()
+    if (!url || !key || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url)) {
+      setStatus('ตรวจสอบ URL และ Publishable Key ใน Vercel อีกครั้ง')
+      return
+    }
+    setChecking(true)
+    setError('')
+    setStatus('กำลังตรวจการเชื่อมต่อ…')
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 10000)
+    try {
+      const response = await fetch(new URL('/auth/v1/settings', url), {
+        headers: { apikey: key }, credentials: 'omit', cache: 'no-store',
+        redirect: 'error', signal: controller.signal,
+      })
+      if (response.ok) {
+        const settings = await response.json()
+        setStatus(settings.external?.email === false
+          ? 'เชื่อมต่อได้ แต่โปรเจกต์ปิดการเข้าสู่ระบบด้วยอีเมล'
+          : 'เชื่อมต่อ Supabase ได้แล้ว ยังไม่ได้ทดสอบบัญชีหรือรหัสผ่าน')
+      } else if ([401, 403].includes(response.status)) {
+        setStatus('Supabase ปฏิเสธคำขอ ตรวจสอบว่า URL และ Publishable Key มาจากโปรเจกต์เดียวกัน')
+      } else {
+        setStatus('Supabase ตอบกลับ HTTP ' + response.status + ' ตรวจสอบสถานะโปรเจกต์ใน Dashboard')
+      }
+    } catch {
+      setStatus('ติดต่อ Supabase ไม่สำเร็จ ลองเปลี่ยนเครือข่ายและตรวจสถานะโปรเจกต์ใน Dashboard')
+    } finally {
+      clearTimeout(timer)
+      setChecking(false)
+    }
+  }
+
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (checking || loading) return
+    setStatus('')
 
     setError('')
     setLoading(true)
@@ -111,7 +151,9 @@ export default function LoginPage() {
 
             {error && (
               <div className="alert-error" role="alert">
-                {error}
+                {/load failed|failed to fetch|networkerror/i.test(error)
+                  ? 'เชื่อมต่อระบบสมาชิกไม่สำเร็จ ลองกดตรวจการเชื่อมต่อด้านล่าง'
+                  : error}
               </div>
             )}
 
@@ -123,6 +165,13 @@ export default function LoginPage() {
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
+          <button type="button" className="btn-secondary mt-3 w-full"
+            disabled={checking || loading} onClick={checkConnection}>
+            ตรวจการเชื่อมต่อ Supabase
+          </button>
+          <p className="mt-2 text-center text-sm" role="status">
+            {status || 'ตรวจได้โดยไม่ต้องกรอกอีเมลหรือรหัสผ่าน'}
+          </p>
 
           <div className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
             Don&apos;t have an account?{' '}
