@@ -34,7 +34,8 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen bg-slate-50 transition-colors dark:bg-slate-950">
       <Navigation />
-      <main className="app-content min-h-screen md:pl-72">{children}</main>
+      <main className="app-content min-h-screen">{children}</main>
     </div>
   )
 }
+

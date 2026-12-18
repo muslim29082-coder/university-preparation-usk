@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, useRef, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
+import { Icon } from './Icons'
+import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
 
@@ -145,7 +146,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
             title: '',
             category: subjects[0],
             completed: false,
-            due_at: localDate(new Date(Date.now() + 3600000)),
+            due_at: calendar
+              ? day + 'T18:00'
+              : localDate(new Date(Date.now() + 3600000)),
           },
     )
     setError('')
@@ -184,6 +187,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
       if (action === 'save') {
         setDraft(null)
         setFilter('All')
+        setSubject('')
+        setQuery('')
+        if (calendar) setDay(task.due_at.slice(0, 10))
       }
     } catch {
       setError('Could not save changes. Check your connection and try again.')
@@ -207,6 +213,15 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
     e.preventDefault()
     if (draft?.title.trim()) change(draft, 'save')
   }
+  const calendar = usePathname() === '/calendar'
+  const [day, setDay] = useState(() => localDate(now).slice(0, 10))
+  const [query, setQuery] = useState('')
+  const [subject, setSubject] = useState('')
+  const selected = new Date(day + 'T12:00')
+  const year = selected.getFullYear(),
+    month = selected.getMonth()
+  const dateKey = (n: number) =>
+    localDate(new Date(year, month, n, 12)).slice(0, 10)
   const list = tasks ?? []
   const done = list.filter((t) => t.completed).length
   const percent = list.length ? Math.round((done * 100) / list.length) : 0
@@ -215,6 +230,12 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
   const overdue = (t: Task) =>
     !t.completed && Date.parse(t.due_at) < now.getTime()
   const visible = list
+    .filter(
+      (t) =>
+        (!calendar || localDate(new Date(t.due_at)).startsWith(day)) &&
+        (!subject || t.category === subject) &&
+        t.title.toLowerCase().includes(query.trim().toLowerCase()),
+    )
     .filter((t) =>
       filter === 'Today'
         ? isToday(t)
@@ -230,278 +251,448 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
         Date.parse(a.due_at) - Date.parse(b.due_at) ||
         a.id.localeCompare(b.id),
     )
+  const due = list.filter((t) => isToday(t) && !t.completed).length
+  const late = list.filter(overdue).length
+  const fmt = (d: Date) =>
+    d.toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    })
+  const name = user.email?.split('@')[0].split(/[._+\-0-9]/)[0] || ''
+  const first = name ? name[0].toUpperCase() + name.slice(1) : ''
+  const selectDay = (key: string) => {
+    setDay(key)
+    setFilter('All')
+    setQuery('')
+    setSubject('')
+  }
   return (
-    <div className="page-container max-w-5xl space-y-6">
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="mb-1 text-sm font-semibold text-brand-600 dark:text-brand-300">
-            {now.toLocaleDateString('en-GB', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-          </p>
-          <h1 className="page-title">
-            {dashboard ? 'Study dashboard' : 'My tasks'}
-          </h1>
-          <p className="mt-1 truncate text-sm text-slate-500 dark:text-slate-400">
-            {user.email}
-          </p>
+    <div className="planner">
+      <div className="meta">
+        <span>
+          <Icon name="date" size={17} />
+          {fmt(now)} {now.getFullYear()}
+        </span>
+        <div>
+          <span className="avatar">{first[0] || 'U'}</span>
+          <span className="account">{user.email}</span>
+          <button
+            title="Sign out"
+            aria-label="Sign out"
+            disabled={busy}
+            onClick={signOut}
+          >
+            <Icon name="out" />
+          </button>
         </div>
-        <button
-          className="btn-secondary shrink-0"
-          onClick={signOut}
-          disabled={busy}
-        >
-          Sign out
-        </button>
-      </header>
-      {tasks && (
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-800 via-blue-700 to-indigo-700 p-6 text-white shadow-card sm:p-8">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-medium text-blue-100">
-                Overall progress
-              </h2>
-              <p
-                className="my-2 text-2xl font-bold sm:text-3xl"
-                aria-live="polite"
-              >
-                {done} of {list.length} complete
-              </p>
-              <p className="text-sm text-blue-100">
-                {list.filter((t) => isToday(t) && !t.completed).length} open
-                today · {list.filter(overdue).length} overdue
-              </p>
-            </div>
-            <div className="relative grid h-20 w-20 shrink-0 place-items-center text-xl font-bold sm:h-28 sm:w-28 sm:text-2xl">
-              <svg
-                aria-hidden="true"
-                className="absolute inset-0 -rotate-90"
-                viewBox="0 0 100 100"
-                fill="none"
-                strokeWidth="8"
-              >
-                <circle cx="50" cy="50" r="44" stroke="white" opacity=".2" />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="44"
-                  stroke="#99f6e4"
-                  strokeLinecap="round"
-                  pathLength="100"
-                  strokeDasharray={percent + ' 100'}
-                  opacity={percent ? 1 : 0}
-                />
-              </svg>
-              {percent}%
-            </div>
-          </div>
-        </section>
-      )}
-      <section className="card">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold">
-            {dashboard ? 'Study tasks' : 'Task list'}
-          </h2>
-          {tasks && !draft && (
-            <button
-              className="btn-primary"
-              disabled={busy}
-              onClick={() => edit()}
-            >
-              + Add task
-            </button>
+      </div>
+      <section className={dashboard ? 'hero' : 'intro'}>
+        <div>
+          {dashboard && <p className="eyebrow">USK · Study dashboard</p>}
+          <h1>
+            {dashboard
+              ? 'Welcome back' + (first ? ', ' + first : '') + '!'
+              : calendar
+                ? 'Study calendar'
+                : 'My tasks'}
+          </h1>
+          {tasks && (
+            <p>
+              {dashboard
+                ? due
+                  ? 'You have ' +
+                    due +
+                    ' open ' +
+                    (due === 1 ? 'task' : 'tasks') +
+                    ' due today.'
+                  : list.length
+                    ? 'No open tasks due today.'
+                    : 'Plan your first study session.'
+                : calendar
+                  ? 'Choose a day to see its deadlines.'
+                  : 'Plan your study sessions and track deadlines.'}
+            </p>
           )}
         </div>
-        {draft && (
-          <form
-            ref={formRef}
-            onSubmit={submit}
-            className="mt-4 grid gap-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"
-          >
-            <label>
-              <span className="label">Task name</span>
-              <input
-                className="field"
-                required
-                maxLength={160}
-                placeholder="Practice an interview answer"
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-              />
-            </label>
-            <div className="grid gap-3 lg:grid-cols-2">
-              <label className="min-w-0">
-                <span className="label">Subject</span>
-                <select
-                  className="field"
-                  value={draft.category}
-                  onChange={(e) =>
-                    setDraft({ ...draft, category: e.target.value })
-                  }
-                >
-                  {subjects.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="min-w-0">
-                <span className="label">Due date and time (local)</span>
+        <button
+          className="action"
+          disabled={busy || !tasks || !!draft}
+          onClick={() => edit()}
+        >
+          <Icon name="plus" />
+          Add task
+        </button>
+      </section>
+      <div className="workspace">
+        <section className="panel work">
+          {calendar && (
+            <div className="month">
+              <div className="row">
+                <h2>
+                  {selected.toLocaleDateString('en-GB', {
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </h2>
+                <div className="flex items-center">
+                  <button
+                    aria-label="Previous month"
+                    onClick={() => selectDay(dateKey(0))}
+                  >
+                    <Icon name="left" />
+                  </button>
+                  <button onClick={() => selectDay(today)}>Today</button>
+                  <button
+                    aria-label="Next month"
+                    onClick={() =>
+                      selectDay(
+                        dateKey(new Date(year, month + 1, 0).getDate() + 1),
+                      )
+                    }
+                  >
+                    <Icon name="right" />
+                  </button>
+                </div>
+              </div>
+              <div className="days">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
+                  <span key={d}>{d}</span>
+                ))}
+                {Array.from(
+                  { length: new Date(year, month + 1, 0).getDate() },
+                  (_, i) => {
+                    const key = dateKey(i + 1),
+                      count = list.filter((t) =>
+                        localDate(new Date(t.due_at)).startsWith(key),
+                      ).length
+                    return (
+                      <button
+                        key={key}
+                        aria-label={key + ' · ' + count + ' tasks'}
+                        aria-pressed={day === key}
+                        className={today === key ? 'current' : ''}
+                        style={
+                          i === 0
+                            ? {
+                                gridColumnStart:
+                                  ((new Date(year, month, 1).getDay() + 6) %
+                                    7) +
+                                  1,
+                              }
+                            : undefined
+                        }
+                        onClick={() => selectDay(key)}
+                      >
+                        {i + 1}
+                        {count > 0 && <i />}
+                      </button>
+                    )
+                  },
+                )}
+              </div>
+            </div>
+          )}
+          <div className="row">
+            <h2>
+              {calendar
+                ? fmt(selected)
+                : dashboard
+                  ? 'Study tasks'
+                  : 'Task list'}{' '}
+              <small>{visible.length}</small>
+            </h2>
+            {dashboard && (
+              <Link href="/todos">
+                View all <Icon name="right" size={16} />
+              </Link>
+            )}
+          </div>
+          {draft && (
+            <form
+              ref={formRef}
+              onSubmit={submit}
+              className="mt-4 grid gap-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"
+            >
+              <label>
+                <span className="label">Task name</span>
                 <input
-                  type="datetime-local"
+                  className="field"
                   required
-                  className="field min-w-0 appearance-none"
-                  value={draft.due_at}
+                  maxLength={160}
+                  placeholder="Practice an interview answer"
+                  value={draft.title}
                   onChange={(e) =>
-                    setDraft({ ...draft, due_at: e.target.value })
+                    setDraft({ ...draft, title: e.target.value })
                   }
                 />
               </label>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(null)
-                  setError('')
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="btn-primary"
-                disabled={busy || !draft.title.trim()}
-              >
-                {busy ? 'Saving…' : draft.id ? 'Save changes' : 'Create task'}
-              </button>
-            </div>
-          </form>
-        )}
-        {error && (
-          <p
-            role="alert"
-            className="mt-4 text-sm text-red-600 dark:text-red-300"
-          >
-            {error}{' '}
-            {!tasks && (
-              <button
-                className="underline"
-                onClick={() => {
-                  setError('')
-                  setReload((n) => n + 1)
-                }}
-              >
-                Retry
-              </button>
-            )}
-          </p>
-        )}
-        {!tasks && !error && <p className="mt-4">Loading tasks…</p>}
-        {tasks && (
-          <>
-            <div className="my-4 flex flex-wrap gap-1">
-              {['All', 'Today', 'Open', 'Done'].map((f) => (
+              <div className="grid gap-3 lg:grid-cols-2">
+                <label className="min-w-0">
+                  <span className="label">Subject</span>
+                  <select
+                    className="field"
+                    value={draft.category}
+                    onChange={(e) =>
+                      setDraft({ ...draft, category: e.target.value })
+                    }
+                  >
+                    {subjects.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="min-w-0">
+                  <span className="label">Due date and time (local)</span>
+                  <input
+                    type="datetime-local"
+                    required
+                    className="field min-w-0 appearance-none"
+                    value={draft.due_at}
+                    onChange={(e) =>
+                      setDraft({ ...draft, due_at: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
+              <div className="flex justify-end gap-2">
                 <button
-                  key={f}
-                  aria-pressed={filter === f}
-                  className={
-                    'min-h-11 rounded-xl px-3 text-sm font-semibold ' +
-                    (filter === f
-                      ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200'
-                      : 'text-slate-500 dark:text-slate-400')
-                  }
-                  onClick={() => setFilter(f)}
+                  type="button"
+                  className="btn-secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(null)
+                    setError('')
+                  }}
                 >
-                  {f}
+                  Cancel
                 </button>
-              ))}
-            </div>
-            {!visible.length && !draft && (
-              <p className="border-t py-10 text-center text-slate-500 dark:text-slate-400">
-                {list.length
-                  ? 'No tasks in this view.'
-                  : 'Add your first task to start tracking progress.'}
-              </p>
-            )}
-            <ul className="divide-y">
-              {visible.map((t) => (
-                <li key={t.id} className="flex items-start gap-2 py-4 sm:gap-4">
-                  <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3">
-                    <input
-                      aria-label={'Complete ' + t.title}
-                      type="checkbox"
-                      checked={t.completed}
-                      disabled={busy || !!draft}
-                      onChange={() => change(t, 'toggle')}
-                      className="mt-1 h-5 w-5 shrink-0 accent-blue-600"
-                    />
-                    <span className="min-w-0">
-                      <span
-                        className={
-                          'block break-words font-semibold ' +
-                          (t.completed ? 'text-slate-500 line-through' : '')
-                        }
-                      >
-                        {t.title}
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                        <span className="flex items-center gap-1.5">
-                          <span
-                            className={
-                              'h-2 w-2 rounded-full ' +
-                              colors[subjects.indexOf(t.category)]
-                            }
-                          />
-                          {t.category}
+                <button
+                  className="btn-primary"
+                  disabled={busy || !draft.title.trim()}
+                >
+                  {busy ? 'Saving…' : draft.id ? 'Save changes' : 'Create task'}
+                </button>
+              </div>
+            </form>
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 text-sm text-red-600 dark:text-red-300"
+            >
+              {error}{' '}
+              {!tasks && (
+                <button
+                  className="underline"
+                  onClick={() => {
+                    setError('')
+                    setReload((n) => n + 1)
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+            </p>
+          )}
+          {!tasks && !error && <p className="mt-4">Loading tasks…</p>}
+          {tasks && (
+            <>
+              <div className="controls">
+                <div className="tabs">
+                  {(calendar
+                    ? ['All', 'Open', 'Done']
+                    : ['All', 'Today', 'Open', 'Done']
+                  ).map((f) => (
+                    <button
+                      key={f}
+                      aria-pressed={filter === f}
+                      onClick={() => setFilter(f)}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+                <label className="finder">
+                  <Icon name="search" size={17} />
+                  <input
+                    type="search"
+                    aria-label="Search tasks"
+                    placeholder="Search tasks"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+              </div>
+              {subject && (
+                <button className="chip" onClick={() => setSubject('')}>
+                  {subject} ×
+                </button>
+              )}
+              {!visible.length && !draft && (
+                <div className="empty">
+                  <span>
+                    <Icon name="book" size={29} />
+                  </span>
+                  <h3>
+                    {list.length
+                      ? 'No tasks in this view.'
+                      : 'Your study plan starts here'}
+                  </h3>
+                  {list.length ? (
+                    <button
+                      onClick={() => {
+                        setFilter('All')
+                        setQuery('')
+                        setSubject('')
+                        if (calendar) edit()
+                      }}
+                    >
+                      {calendar ? 'Add a task for this day' : 'Clear filters'}
+                    </button>
+                  ) : (
+                    <>
+                      <p>Add your first task to start tracking progress.</p>
+                      <button onClick={() => edit()}>
+                        + Create first task
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              <ul>
+                {visible.map((t) => {
+                  const d = new Date(t.due_at)
+                  return (
+                    <li key={t.id} className={t.completed ? 'finished' : ''}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          aria-label={'Complete ' + t.title}
+                          checked={t.completed}
+                          disabled={busy || !!draft}
+                          onChange={() => change(t, 'toggle')}
+                        />
+                        <span>
+                          <strong>{t.title}</strong>
+                          <span className="info">
+                            <span>
+                              <i
+                                className={colors[subjects.indexOf(t.category)]}
+                              />
+                              {t.category}
+                            </span>
+                            <time
+                              className={overdue(t) ? 'late' : ''}
+                              dateTime={t.due_at}
+                            >
+                              <Icon name="time" size={14} />
+                              {overdue(t) ? 'Overdue · ' : ''}
+                              {isToday(t)
+                                ? 'Today'
+                                : d.toLocaleDateString('en-GB', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year:
+                                      d.getFullYear() !== now.getFullYear()
+                                        ? 'numeric'
+                                        : undefined,
+                                  })}
+                              ,{' '}
+                              {d.toLocaleTimeString('en-GB', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </time>
+                          </span>
                         </span>
-                        <time
-                          dateTime={t.due_at}
-                          className={
-                            overdue(t)
-                              ? 'font-semibold text-rose-600 dark:text-rose-300'
-                              : ''
-                          }
-                        >
-                          {overdue(t) ? 'Overdue · ' : ''}
-                          {new Date(t.due_at).toLocaleString('en-GB', {
-                            dateStyle: 'medium',
-                            timeStyle: 'short',
-                          })}
-                        </time>
-                      </span>
-                    </span>
-                  </label>
-                  <div className="flex shrink-0 flex-col text-sm font-medium sm:flex-row">
-                    <button
-                      disabled={busy || !!draft}
-                      className="min-h-11 px-2 text-blue-600 dark:text-blue-300"
-                      onClick={() => edit(t)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      disabled={busy || !!draft}
-                      className="min-h-11 px-2 text-rose-600 dark:text-rose-300"
-                      onClick={() => change(t, 'remove')}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+                      </label>
+                      <button
+                        title="Edit"
+                        aria-label="Edit"
+                        disabled={busy || !!draft}
+                        onClick={() => edit(t)}
+                      >
+                        <Icon name="edit" size={17} />
+                      </button>
+                      <button
+                        title="Delete"
+                        aria-label="Delete"
+                        disabled={busy || !!draft}
+                        onClick={() => change(t, 'remove')}
+                      >
+                        <Icon name="trash" size={17} />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+        </section>
+        {tasks && (
+          <aside>
+            <section className="panel">
+              <h2>Overall progress</h2>
+              <div className="stats">
+                <div
+                  className="progressDisc"
+                  style={{
+                    background:
+                      'conic-gradient(var(--green) ' +
+                      percent +
+                      '%,var(--edge) 0)',
+                  }}
+                >
+                  <b>{percent}%</b>
+                </div>
+                <div aria-live="polite">
+                  {[
+                    ['Completed', done],
+                    ['Open', list.length - done],
+                    ['Overdue', late],
+                  ].map(([title, n]) => (
+                    <div className="metric" key={title}>
+                      <span>{title}</span>
+                      <b>{n}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <small>
+                {done} of {list.length} tasks complete
+              </small>
+            </section>
+            <section className="panel subjects">
+              <h2>By subject</h2>
+              {subjects.map((s, i) => {
+                const group = list.filter((t) => t.category === s),
+                  n = group.filter((t) => t.completed).length
+                return (
+                  <button
+                    key={s}
+                    aria-pressed={subject === s}
+                    onClick={() => {
+                      setSubject(subject === s ? '' : s)
+                      setQuery('')
+                      setFilter('All')
+                      document
+                        .querySelector('.work')
+                        ?.scrollIntoView({ block: 'nearest' })
+                    }}
+                  >
+                    <i className={colors[i]} />
+                    {s}
+                    <small>
+                      {n} / {group.length}
+                    </small>
+                  </button>
+                )
+              })}
+            </section>
+          </aside>
         )}
-      </section>
-      <Link
-        className="inline-block font-semibold text-brand-600 dark:text-brand-300"
-        href={dashboard ? '/todos' : '/dashboard'}
-      >
-        {dashboard ? 'Open Tasks →' : '← Dashboard'}
-      </Link>
+      </div>
     </div>
   )
 }

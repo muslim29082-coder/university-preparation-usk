@@ -1,0 +1,565 @@
+.uskTop,
+.planner {
+  --ink: #142e38;
+  --muted: #536975;
+  --green: #087769;
+  --soft: #def6ec;
+  --edge: #e3eaed;
+  --base: #f4f7f8;
+  --paper: white;
+  color: var(--ink);
+  font-size: 14px;
+}
+.dark :is(.uskTop, .planner) {
+  --ink: #effafa;
+  --muted: #acbfcb;
+  --green: #61dec4;
+  --soft: #173e41;
+  --edge: #293949;
+  --base: #192939;
+  --paper: #0e1c2b;
+}
+.uskTop {
+  background: var(--paper);
+  border-bottom: 1px solid var(--edge);
+}
+.uskTop > div,
+.planner {
+  width: min(1180px, 94%);
+  margin: auto;
+}
+.uskTop > div,
+.uskTop nav,
+.uskTop a,
+.uskTop button,
+.planner
+  :is(
+    .meta,
+    .meta > span,
+    .meta > div,
+    .intro,
+    .action,
+    .row,
+    .row a,
+    .controls,
+    .tabs,
+    .finder,
+    li,
+    li label,
+    .info,
+    .info span,
+    time,
+    .stats,
+    .metric,
+    .subjects button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.uskTop > div,
+.planner :is(.meta, .intro, .row, .controls, .metric) {
+  justify-content: space-between;
+}
+.uskTop > div {
+  min-height: 76px;
+}
+.uskTop .brand {
+  font-weight: 800;
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+.uskTop .brand span {
+  margin-left: -4px;
+  color: var(--green);
+  font-weight: 600;
+}
+.uskTop nav a,
+.themeBtn,
+.planner button {
+  border-radius: 11px;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.uskTop nav a,
+.themeBtn {
+  padding: 11px 16px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.uskTop .themeBtn {
+  border: 1px solid var(--edge);
+}
+.uskTop nav a:hover,
+.uskTop nav a[aria-current],
+.themeBtn:hover,
+.planner :is(.subjects button, .meta button, li button, .month button):hover,
+.planner .subjects button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--green);
+}
+.planner .meta {
+  min-height: 69px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.planner .avatar,
+.planner .empty span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+  width: 32px;
+  height: 32px;
+}
+.planner :is(.meta button, li button, .month button) {
+  padding: 10px;
+  color: var(--muted);
+}
+.planner .account {
+  max-width: 30vw;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.planner .hero {
+  border-radius: 24px;
+  padding: 32px 4%;
+  background: #dbf4ea url("/usk-campus.svg") right bottom / auto 100% no-repeat;
+}
+.dark .planner .hero {
+  background-image:
+    linear-gradient(95deg, #103639 35%, #10363933 85%), url("/usk-campus.svg");
+  background-size:
+    cover,
+    auto 100%;
+}
+.planner .hero > div {
+  max-width: 53%;
+}
+.planner .hero .eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 9px;
+}
+.planner h1 {
+  font-size: clamp(28px, 3.5vw, 42px);
+  line-height: 1.14;
+  letter-spacing: -0.045em;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.planner h1 + p {
+  color: var(--muted);
+  font-size: 16px;
+  margin-top: 9px;
+}
+.planner .intro {
+  padding: 10px 0;
+}
+.planner .action,
+.planner .btn-primary {
+  background: #087568;
+  color: white;
+  padding: 12px 20px;
+  font-weight: 650;
+  box-shadow: 0 4px 10px #0c524218;
+  white-space: nowrap;
+}
+.planner .hero .action {
+  margin-top: 22px;
+}
+.planner :is(.action, .btn-primary):hover {
+  background: #065c53;
+}
+.planner button:disabled {
+  opacity: 0.6;
+}
+.planner .workspace {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+.planner aside {
+  display: grid;
+  gap: 20px;
+}
+.planner .panel {
+  padding: 25px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  box-shadow: 0 5px 18px #1b415006;
+  min-width: 0;
+}
+.planner h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.planner small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.planner h2 small,
+.planner .chip {
+  display: inline-block;
+  background: var(--soft);
+  padding: 3px 10px;
+  border-radius: 20px;
+  color: var(--green);
+  vertical-align: middle;
+  font-weight: 700;
+  margin-left: 5px;
+}
+.planner .row a,
+.planner .empty button {
+  color: var(--green);
+  font-weight: 650;
+  gap: 4px;
+}
+.planner .controls {
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.planner .tabs {
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--base);
+  gap: 2px;
+}
+.planner .tabs button {
+  font-size: 13px;
+  padding: 8px 16px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.planner .tabs button[aria-pressed="true"] {
+  color: var(--green);
+  background: var(--paper);
+  box-shadow: 0 1px 5px #1b41501a;
+}
+.planner .finder {
+  padding: 10px 13px;
+  border: 1px solid var(--edge);
+  color: var(--muted);
+  border-radius: 12px;
+}
+.planner .finder input {
+  width: 136px;
+  background: transparent;
+}
+.planner .finder:focus-within {
+  outline: 2px solid var(--green);
+}
+.planner .finder input:focus {
+  box-shadow: none;
+  outline: none;
+}
+.planner .empty {
+  padding: 58px 0;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--edge);
+}
+.planner .empty span {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+}
+.planner h3 {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.planner .empty button {
+  margin-top: 14px;
+  padding: 10px 16px;
+  background: var(--soft);
+}
+.planner li {
+  padding: 20px 0;
+  border-top: 1px solid var(--edge);
+  gap: 2px;
+}
+.planner li label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  gap: 15px;
+}
+.planner li input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: #087568;
+}
+.planner strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.planner .finished strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.planner .info {
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+  margin-top: 6px;
+  gap: 5px 18px;
+}
+.planner time {
+  gap: 5px;
+}
+.planner .late {
+  color: #b43030;
+}
+.dark .planner .late {
+  color: #ffada6;
+}
+.planner i {
+  display: inline-block;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+}
+.planner .stats {
+  gap: 24px;
+  margin: 22px 0 16px;
+}
+.planner .progressDisc {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  padding: 10px;
+}
+.planner .progressDisc b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  border-radius: 50%;
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+.planner .stats > div + div {
+  flex: 1;
+}
+.planner .metric {
+  padding: 6px 0;
+  color: var(--muted);
+}
+.planner .metric b {
+  color: var(--ink);
+}
+.planner .subjects h2 {
+  margin-bottom: 12px;
+}
+.planner .subjects button {
+  padding: 11px 8px;
+  width: 100%;
+  font-weight: 550;
+  gap: 12px;
+}
+.planner .subjects small {
+  margin-left: auto;
+}
+.planner .month {
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 20px;
+}
+.planner .days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin-top: 14px;
+}
+.planner .days span {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 0;
+}
+.planner .days button {
+  position: relative;
+  padding: 13px 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+.planner .days i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  bottom: 5px;
+  left: calc(50% - 2.5px);
+  background: currentColor;
+}
+.planner .days .current {
+  background: var(--soft);
+  color: var(--green);
+}
+.planner .days button[aria-pressed="true"] {
+  background: #087568;
+  color: white;
+}
+@media (max-width: 1000px) {
+  .planner .workspace {
+    grid-template-columns: minmax(0, 1fr) 285px;
+    gap: 16px;
+  }
+  .planner .panel {
+    padding: 18px;
+  }
+  .planner .stats {
+    gap: 12px;
+  }
+  .planner .progressDisc {
+    width: 95px;
+    height: 95px;
+  }
+  .planner .finder,
+  .planner .tabs {
+    width: 100%;
+  }
+  .planner .finder input,
+  .planner .tabs button {
+    flex: 1;
+    min-width: 0;
+  }
+  .uskTop .themeBtn span {
+    display: none;
+  }
+  .planner .hero {
+    --sky: #dbf4ea;
+    background-image:
+      linear-gradient(to top, transparent 16vw, var(--sky) 20.6vw),
+      url("/usk-campus.svg");
+    background-size:
+      cover,
+      60% auto;
+  }
+  .dark .planner .hero {
+    --sky: #103639;
+    background-color: var(--sky);
+    background-image:
+      linear-gradient(95deg, #103639 38%, #10363933 85%),
+      linear-gradient(to top, transparent 16vw, var(--sky) 20.6vw),
+      url("/usk-campus.svg");
+    background-size:
+      cover,
+      cover,
+      60% auto;
+  }
+}
+@media (max-width: 800px) {
+  .planner .workspace {
+    grid-template-columns: 100%;
+  }
+  .planner aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .uskTop nav a {
+    padding: 10px;
+  }
+}
+@media (max-width: 700px) {
+  .uskTop > div {
+    flex-wrap: wrap;
+    padding: 12px 0 8px;
+  }
+  .uskTop nav {
+    order: 3;
+    width: 100%;
+    gap: 0;
+    justify-content: space-between;
+  }
+  .uskTop nav a {
+    font-size: 13px;
+    gap: 5px;
+    padding: 10px 6px;
+  }
+  .uskTop .themeBtn {
+    padding: 10px;
+  }
+  .planner .account {
+    display: none;
+  }
+  .planner .meta {
+    font-size: 12px;
+    min-height: 56px;
+  }
+  .planner .hero {
+    padding: 22px 18px 75px;
+    background-image:
+      linear-gradient(to top, transparent 75px, #dbf4ea 120px),
+      url("/usk-campus.svg");
+    background-size:
+      cover,
+      330px auto;
+  }
+  .dark .planner .hero {
+    background-image:
+      linear-gradient(to top, transparent 65px, #103639 120px),
+      url("/usk-campus.svg");
+    background-size:
+      cover,
+      330px auto;
+  }
+  .planner .hero > div {
+    max-width: 100%;
+  }
+  .planner h1 + p {
+    font-size: 14px;
+  }
+  .planner .action {
+    padding: 11px 13px;
+  }
+  .planner .workspace {
+    margin-top: 16px;
+  }
+  .planner aside {
+    grid-template-columns: 100%;
+    gap: 16px;
+  }
+  .planner .tabs button {
+    padding: 9px 4px;
+  }
+  .planner .panel {
+    padding: 16px;
+  }
+  .planner .intro,
+  .planner .month .row {
+    flex-wrap: wrap;
+  }
+  .planner .empty {
+    padding: 30px 0;
+  }
+  .planner .finder input {
+    font-size: 16px;
+  }
+  .planner li label {
+    gap: 9px;
+  }
+  .planner li button {
+    padding: 10px 7px;
+  }
+  .planner form {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+  }
+}

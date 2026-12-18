@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import AppShell from '@/components/AppShell'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import './globals.css'
+import './planner.css'
 
 export const metadata: Metadata = {
   title: {
@@ -89,3 +90,4 @@ export default function RootLayout({ children }: RootLayoutProps) {
     </html>
   )
 }
+
