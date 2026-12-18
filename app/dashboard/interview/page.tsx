@@ -21,6 +21,7 @@ export default function InterviewRoom() {
   const active = useRef<Active | null>(null)
   const mounted = useRef(false)
   const clipRef = useRef('')
+  const generation = useRef(0)
   const request = useRef<AbortController | null>(null)
   const [ready, setReady] = useState(false)
   const [language, setLanguage] = useState<Lang>('th')
@@ -73,6 +74,8 @@ export default function InterviewRoom() {
     setLevel(0)
   }
   function reset() {
+    generation.current++
+    window.speechSynthesis?.cancel()
     if (active.current) finish(active.current)
     if (clipRef.current) URL.revokeObjectURL(clipRef.current)
     clipRef.current = ''
@@ -82,6 +85,7 @@ export default function InterviewRoom() {
     if (running || busy || active.current) return
     if (!camera && !microphone) { setError('เลือกกล้องหรือไมโครโฟนอย่างน้อยหนึ่งอย่าง หรือฝึกแบบพิมพ์คำตอบได้'); return }
     reset(); setBusy(true)
+    const take = generation.current
     let stream: MediaStream | undefined
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('ไม่รองรับกล้องและไมค์')
@@ -105,7 +109,7 @@ export default function InterviewRoom() {
           const recorder = a.recorder
           recorder.ondataavailable = e => { if (e.data.size) a.chunks.push(e.data) }
           recorder.onstop = () => {
-            if (!mounted.current || active.current || a.chunks.length === 0) return
+            if (!mounted.current || generation.current !== take || active.current || a.chunks.length === 0) return
             if (clipRef.current) URL.revokeObjectURL(clipRef.current)
             clipRef.current = URL.createObjectURL(new Blob(a.chunks, { type: recorder.mimeType }))
             setClip(clipRef.current)
@@ -158,7 +162,7 @@ export default function InterviewRoom() {
     const controller = new AbortController()
     request.current = controller
     try {
-      const res = await fetch('/api/interview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language, index, answer: answer.trim() }), signal: controller.signal })
+      const res = await fetch('/api/interview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language, index, answer: answer.trim(), consent: true }), signal: controller.signal })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'ระบบ AI ยังไม่พร้อม')
       setFeedback(data.feedback); setSent(true)
