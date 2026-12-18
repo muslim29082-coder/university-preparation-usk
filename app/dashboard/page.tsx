@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
@@ -68,6 +69,12 @@ export default function DashboardPage() {
               {email}
             </p>
           </div>
+
+          <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950">
+            <h2 className="text-xl font-bold text-emerald-900 dark:text-emerald-100">Interview Studio</h2>
+            <p className="mt-2 text-sm text-emerald-800 dark:text-emerald-200">ฝึกตอบคำถามสัมภาษณ์แพทย์ USK ด้วยกล้องและไมโครโฟน รองรับภาษาไทย อังกฤษ และอินโดนีเซีย</p>
+            <Link className="btn-primary mt-4" href="/dashboard/interview">เริ่มฝึกสัมภาษณ์ →</Link>
+          </section>
 
           <button
             onClick={handleLogout}
