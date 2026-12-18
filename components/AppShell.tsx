@@ -11,6 +11,7 @@ interface AppShellProps {
 const applicationRoutes = [
   '/dashboard',
   '/journey',
+  '/profile',
   '/todos',
   '/dates',
   '/calendar',

@@ -1,17 +1,19 @@
-'use client'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useTheme } from './ThemeProvider'
-import { Icon } from './Icons'
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTheme } from "./ThemeProvider";
+import { Icon } from "./Icons";
 const routes = [
-  ['/dashboard', 'Dashboard', 'grid'],
-  ['/todos', 'Tasks', 'tasks'],
-  ['/calendar', 'Calendar', 'date'],
-] as const
+  ["/dashboard", "Dashboard", "grid"],
+  ["/todos", "Tasks", "tasks"],
+  ["/calendar", "Calendar", "date"],
+  ["/journey", "Journey", "route"],
+  ["/profile", "Profile", "person"],
+] as const;
 export default function Navigation() {
-  const path = usePathname()
-  const { theme, toggleTheme } = useTheme()
-  const mode = theme === 'dark' ? 'Light mode' : 'Dark mode'
+  const path = usePathname();
+  const { theme, toggleTheme } = useTheme();
+  const mode = theme === "dark" ? "Light mode" : "Dark mode";
   return (
     <header className="uskTop">
       <div>
@@ -29,7 +31,7 @@ export default function Navigation() {
             <Link
               key={url}
               href={url}
-              aria-current={path === url ? 'page' : undefined}
+              aria-current={path === url ? "page" : undefined}
             >
               <Icon name={icon} />
               {label}
@@ -42,10 +44,10 @@ export default function Navigation() {
           aria-label={mode}
           title={mode}
         >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+          <Icon name={theme === "dark" ? "sun" : "moon"} />
           <span>{mode}</span>
         </button>
       </div>
     </header>
-  )
+  );
 }
