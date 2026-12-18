@@ -12,6 +12,7 @@ const applicationRoutes = [
   '/dashboard',
   '/journey',
   '/profile',
+  '/admin',
   '/todos',
   '/dates',
   '/calendar',

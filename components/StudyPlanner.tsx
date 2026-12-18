@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
+import { Admin, Updates, useNotices } from "./Notices";
 import { useJourney, Journey, ProfileEditor, Countdown } from "./Journey";
 import { Icon } from "./Icons";
 import { useRouter, usePathname } from "next/navigation";
@@ -215,6 +216,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
     if (draft?.title.trim()) change(draft, "save");
   }
   const path = usePathname();
+  const notices = useNotices(user.id, path);
   const model = useJourney(user.id);
   const calendar = path === "/calendar";
   const [day, setDay] = useState(() => localDate(now).slice(0, 10));
@@ -280,6 +282,11 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
           {fmt(now)} {now.getFullYear()}
         </span>
         <div>
+          {notices.admin && (
+            <Link className="adminLink" href="/admin">
+              Admin
+            </Link>
+          )}
           <Link href="/profile" aria-label="My profile" className="avatar">
             {model.profile.photo ? (
               <img alt="" src={model.profile.photo} />
@@ -298,7 +305,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
           </button>
         </div>
       </div>
-      {path === "/journey" || path === "/profile" ? (
+      {path === "/admin" ? (
+        <Admin board={notices} />
+      ) : path === "/journey" || path === "/profile" ? (
         model.status ? (
           <p role="status">{model.status}</p>
         ) : path === "/profile" ? (
@@ -345,6 +354,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
               Add task
             </button>
           </section>
+          {dashboard && <Updates board={notices} />}
           {dashboard && <Countdown model={model} today={today} />}
           <div className="workspace">
             <section className="panel work">
@@ -387,13 +397,22 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
                       { length: new Date(year, month + 1, 0).getDate() },
                       (_, i) => {
                         const key = dateKey(i + 1),
+                          events = notices.items.filter(
+                            (n) => n.published && n.event_date === key,
+                          ).length,
                           count = list.filter((t) =>
                             localDate(new Date(t.due_at)).startsWith(key),
                           ).length;
                         return (
                           <button
                             key={key}
-                            aria-label={key + " · " + count + " tasks"}
+                            aria-label={
+                              key +
+                              " · " +
+                              count +
+                              " tasks" +
+                              (events ? " · " + events + " events" : "")
+                            }
                             aria-pressed={day === key}
                             className={today === key ? "current" : ""}
                             style={
@@ -409,7 +428,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
                             onClick={() => selectDay(key)}
                           >
                             {i + 1}
-                            {count > 0 && <i />}
+                            {(events > 0 || count > 0) && <i />}
                           </button>
                         );
                       },
@@ -417,6 +436,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
                   </div>
                 </div>
               )}
+              {calendar && <Updates board={notices} day={day} />}
               <div className="row">
                 <h2>
                   {calendar

@@ -761,3 +761,99 @@
     font-size: 27px;
   }
 }
+.planner .adminLink,
+.studio article > small {
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 12px;
+}
+.planner .studio {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+}
+.studio input,
+.studio textarea,
+.studio label {
+  min-width: 0;
+}
+.planner .studio .tabs {
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.planner .studio .tabs button {
+  padding: 8px;
+  flex: 1;
+}
+.editorButtons {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.studio article button,
+.planner .news button,
+.noteText a {
+  color: var(--green);
+  font-weight: 650;
+  padding: 8px 0;
+}
+.studio article button:last-child {
+  color: #bf4242;
+  margin-left: auto;
+}
+.dark .studio article button:last-child {
+  color: #ffa6a6;
+}
+.studio article,
+.news article {
+  border-top: 1px solid var(--edge);
+  padding: 18px 0 8px;
+}
+.studio article > small {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+.planner .news {
+  margin: 18px 0;
+}
+.planner .news .row {
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.noteText {
+  overflow-wrap: anywhere;
+}
+.planner .noteText p {
+  white-space: pre-wrap;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+.planner .noteText time {
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.planner .noteText h3 {
+  font-size: 17px;
+}
+.planner .studio [role="status"] {
+  margin-top: 12px;
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .planner .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .planner .meta {
+    flex-wrap: wrap;
+  }
+  .planner .meta > div {
+    gap: 5px;
+  }
+  .planner .adminLink {
+    padding: 6px;
+  }
+}
