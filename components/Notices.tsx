@@ -1,4 +1,5 @@
 "use client";
+import { Management } from "./Assignments";
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase";
 import { Icon } from "./Icons";
@@ -131,6 +132,7 @@ export function Updates({ board, day }: { board: Board; day?: string }) {
   );
 }
 export function Admin({ board }: { board: Board }) {
+  const [tab, switchTab] = useState("Announcements");
   const [draft, edit] = useState<Notice>(empty);
   const [busy, lock] = useState(false);
   const [message, tell] = useState("");
@@ -205,161 +207,182 @@ export function Admin({ board }: { board: Board }) {
       <section className="intro">
         <div>
           <h1>Admin workspace</h1>
-          <p>Manage announcements and calendar events for all members.</p>
+          <p>Manage announcements, student groups and assignments.</p>
         </div>
       </section>
-      <div className="workspace studio">
-        <form
-          ref={form}
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save({ ...draft, published: true }, "save");
-          }}
-        >
-          <h2>{draft.id ? "Edit announcement" : "New announcement"}</h2>
-          <fieldset disabled={busy}>
-            <label>
-              <span className="label">Title</span>
-              <input
-                className="field"
-                required
-                maxLength={120}
-                placeholder="Interview preparation session"
-                value={draft.title}
-                onChange={(e) => {
-                  edit({ ...draft, title: e.target.value });
-                  tell("");
-                }}
-              />
-            </label>
-            <label>
-              <span className="label">Details</span>
-              <textarea
-                className="textarea-field"
-                rows={4}
-                maxLength={4000}
-                placeholder="What do members need to know?"
-                value={draft.body}
-                onChange={(e) => edit({ ...draft, body: e.target.value })}
-              />
-            </label>
-            <label>
-              <span className="label">Calendar date (optional)</span>
-              <input
-                type="date"
-                min="1900-01-01"
-                max="9999-12-31"
-                className="field appearance-none"
-                value={draft.event_date || ""}
-                onChange={(e) => edit({ ...draft, event_date: e.target.value })}
-              />
-            </label>
-            <label>
-              <span className="label">Resource link (optional)</span>
-              <input
-                type="url"
-                maxLength={1500}
-                pattern="https://.+"
-                placeholder="https://"
-                className="field"
-                value={draft.link}
-                onChange={(e) => edit({ ...draft, link: e.target.value })}
-              />
-            </label>
-            <div className="editorButtons">
-              <button className="action" disabled={busy || !draft.title.trim()}>
-                {draft.published ? "Publish changes" : "Publish"}
-              </button>
-              {!draft.published && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={busy || !draft.title.trim()}
-                  onClick={() => {
-                    if (form.current?.reportValidity()) save(draft, "save");
-                  }}
-                >
-                  Save draft
-                </button>
-              )}
-              {(draft.id ||
-                draft.title ||
-                draft.body ||
-                draft.link ||
-                draft.event_date) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    edit(empty);
+      <nav className="tabs adminTabs">
+        {["Announcements", "Members", "Assignments"].map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            disabled={busy}
+            onClick={() => switchTab(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </nav>
+      {tab !== "Announcements" ? (
+        <Management members={tab === "Members"} />
+      ) : (
+        <div className="workspace studio">
+          <form
+            ref={form}
+            className="panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save({ ...draft, published: true }, "save");
+            }}
+          >
+            <h2>{draft.id ? "Edit announcement" : "New announcement"}</h2>
+            <fieldset disabled={busy}>
+              <label>
+                <span className="label">Title</span>
+                <input
+                  className="field"
+                  required
+                  maxLength={120}
+                  placeholder="Interview preparation session"
+                  value={draft.title}
+                  onChange={(e) => {
+                    edit({ ...draft, title: e.target.value });
                     tell("");
                   }}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </fieldset>
-          <p role="status">{message}</p>
-        </form>
-        <section className="panel">
-          <h2>
-            Content library <small>{board.items.length}</small>
-          </h2>
-          <div className="tabs">
-            {["All", "Published", "Drafts"].map((f) => (
-              <button
-                key={f}
-                aria-pressed={filter === f}
-                onClick={() => choose(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          {!visible.length && <p>No announcements here yet.</p>}
-          {visible.map((n) => (
-            <article key={n.id}>
-              <small>{n.published ? "Published" : "Draft"}</small>
-              <Note item={n} />
+                />
+              </label>
+              <label>
+                <span className="label">Details</span>
+                <textarea
+                  className="textarea-field"
+                  rows={4}
+                  maxLength={4000}
+                  placeholder="What do members need to know?"
+                  value={draft.body}
+                  onChange={(e) => edit({ ...draft, body: e.target.value })}
+                />
+              </label>
+              <label>
+                <span className="label">Calendar date (optional)</span>
+                <input
+                  type="date"
+                  min="1900-01-01"
+                  max="9999-12-31"
+                  className="field appearance-none"
+                  value={draft.event_date || ""}
+                  onChange={(e) =>
+                    edit({ ...draft, event_date: e.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span className="label">Resource link (optional)</span>
+                <input
+                  type="url"
+                  maxLength={1500}
+                  pattern="https://.+"
+                  placeholder="https://"
+                  className="field"
+                  value={draft.link}
+                  onChange={(e) => edit({ ...draft, link: e.target.value })}
+                />
+              </label>
               <div className="editorButtons">
                 <button
-                  disabled={busy || !!draft.id}
-                  onClick={() => {
-                    if (
-                      (draft.title ||
-                        draft.link ||
-                        draft.body ||
-                        draft.event_date) &&
-                      !confirm("Discard unsaved changes?")
-                    )
-                      return;
-                    edit(n);
-                    tell("");
-                    form.current?.scrollIntoView({ block: "start" });
-                  }}
+                  className="action"
+                  disabled={busy || !draft.title.trim()}
                 >
-                  Edit
+                  {draft.published ? "Publish changes" : "Publish"}
                 </button>
-                {n.published && (
+                {!draft.published && (
                   <button
-                    disabled={busy || !!draft.id || draft !== empty}
-                    onClick={() => save({ ...n, published: false }, "hide")}
+                    type="button"
+                    className="btn-secondary"
+                    disabled={busy || !draft.title.trim()}
+                    onClick={() => {
+                      if (form.current?.reportValidity()) save(draft, "save");
+                    }}
                   >
-                    Unpublish
+                    Save draft
                   </button>
                 )}
-                <button
-                  disabled={busy || !!draft.id || draft !== empty}
-                  onClick={() => save(n, "delete")}
-                >
-                  Delete
-                </button>
+                {(draft.id ||
+                  draft.title ||
+                  draft.body ||
+                  draft.link ||
+                  draft.event_date) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      edit(empty);
+                      tell("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
               </div>
-            </article>
-          ))}
-        </section>
-      </div>
+            </fieldset>
+            <p role="status">{message}</p>
+          </form>
+          <section className="panel">
+            <h2>
+              Content library <small>{board.items.length}</small>
+            </h2>
+            <div className="tabs">
+              {["All", "Published", "Drafts"].map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => choose(f)}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            {!visible.length && <p>No announcements here yet.</p>}
+            {visible.map((n) => (
+              <article key={n.id}>
+                <small>{n.published ? "Published" : "Draft"}</small>
+                <Note item={n} />
+                <div className="editorButtons">
+                  <button
+                    disabled={busy || !!draft.id}
+                    onClick={() => {
+                      if (
+                        (draft.title ||
+                          draft.link ||
+                          draft.body ||
+                          draft.event_date) &&
+                        !confirm("Discard unsaved changes?")
+                      )
+                        return;
+                      edit(n);
+                      tell("");
+                      form.current?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    Edit
+                  </button>
+                  {n.published && (
+                    <button
+                      disabled={busy || !!draft.id || draft !== empty}
+                      onClick={() => save({ ...n, published: false }, "hide")}
+                    >
+                      Unpublish
+                    </button>
+                  )}
+                  <button
+                    disabled={busy || !!draft.id || draft !== empty}
+                    onClick={() => save(n, "delete")}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </section>
+        </div>
+      )}
     </>
   );
 }

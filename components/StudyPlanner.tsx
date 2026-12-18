@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
+import { Assigned, useAssignments } from "./Assignments";
 import { Admin, Updates, useNotices } from "./Notices";
 import { useJourney, Journey, ProfileEditor, Countdown } from "./Journey";
 import { Icon } from "./Icons";
@@ -216,6 +217,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
     if (draft?.title.trim()) change(draft, "save");
   }
   const path = usePathname();
+  const assignments = useAssignments(user.id);
   const notices = useNotices(user.id, path);
   const model = useJourney(user.id);
   const calendar = path === "/calendar";
@@ -356,6 +358,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
           </section>
           {dashboard && <Updates board={notices} />}
           {dashboard && <Countdown model={model} today={today} />}
+          {(dashboard || path === "/todos") && (
+            <Assigned model={assignments} today={today} />
+          )}
           <div className="workspace">
             <section className="panel work">
               {calendar && (
@@ -397,9 +402,12 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
                       { length: new Date(year, month + 1, 0).getDate() },
                       (_, i) => {
                         const key = dateKey(i + 1),
-                          events = notices.items.filter(
-                            (n) => n.published && n.event_date === key,
-                          ).length,
+                          events =
+                            assignments.tasks.filter((t) => t.deadline === key)
+                              .length +
+                            notices.items.filter(
+                              (n) => n.published && n.event_date === key,
+                            ).length,
                           count = list.filter((t) =>
                             localDate(new Date(t.due_at)).startsWith(key),
                           ).length;
@@ -435,6 +443,9 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
                     )}
                   </div>
                 </div>
+              )}
+              {calendar && (
+                <Assigned model={assignments} today={today} day={day} />
               )}
               {calendar && <Updates board={notices} day={day} />}
               <div className="row">
