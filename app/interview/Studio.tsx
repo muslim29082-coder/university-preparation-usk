@@ -92,6 +92,8 @@ export default function Studio() {
   const preview = useRef<HTMLVideoElement>(null),
     video = useRef<MediaStream | null>(null),
     rec = useRef<MediaRecorder | null>(null),
+    completeRecording = useRef<((partial: boolean) => void) | null>(null),
+    playbackTimer = useRef<number | undefined>(undefined),
     deadline = useRef(0),
     alive = useRef(false),
     urls = useRef(new Set<string>()),
@@ -156,10 +158,19 @@ export default function Studio() {
     deadline.current = 0;
     speech.stop();
     const r = rec.current;
-    if (r && r.state !== "inactive") {
+    if (r) {
       show("saving");
-      r.stop();
-      stop(r.stream);
+      // An interrupted capture can become inactive before its final events arrive.
+      playbackTimer.current = window.setTimeout(() => {
+        if (rec.current === r) completeRecording.current?.(true);
+      }, 6000);
+      try {
+        if (r.state !== "inactive") r.stop();
+      } catch {
+        warn("Recording interrupted. Checking for available audio…");
+      } finally {
+        stop(r.stream);
+      }
     } else show("review");
   }
   useEffect(() => {
@@ -180,7 +191,13 @@ export default function Studio() {
       cameraId.current++;
       document.removeEventListener("visibilitychange", hide);
       silence();
-      if (rec.current?.state === "recording") rec.current.stop();
+      window.clearTimeout(playbackTimer.current);
+      completeRecording.current = null;
+      try {
+        if (rec.current?.state === "recording") rec.current.stop();
+      } catch {
+        /* Still release all tracks on exit. */
+      }
       stop(video.current);
       stop(rec.current?.stream);
       clear();
@@ -273,53 +290,68 @@ export default function Studio() {
           warn("Recording failed. Try again or type your answer.");
           finish();
         };
-        r.onstop = () => {
-          stop(r.stream);
+        const complete = (partial: boolean) => {
           if (!alive.current || id !== request.current || rec.current !== r)
             return;
+          window.clearTimeout(playbackTimer.current);
           rec.current = null;
+          completeRecording.current = null;
+          r.ondataavailable = r.onerror = r.onstop = null;
+          stop(r.stream);
           if (withVideo) closeCamera();
+          if (partial || deadline.current)
+            warn(
+              "Recording interrupted. This clip may be incomplete. Check playback or retry.",
+            );
           if (deadline.current) {
             time(
               Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)),
             );
             deadline.current = 0;
           }
-          if (parts.length) {
-            const mime = parts[0].type || r.mimeType;
-            const ext = mime.includes("mp4")
-              ? withVideo
-                ? "mp4"
-                : "m4a"
-              : mime.includes("ogg")
-                ? "ogg"
-                : "webm";
-            nameClip(
-              "USK-answer-" +
-                (answers.length + 1) +
-                "-" +
-                Date.now() +
-                "." +
-                ext,
-            );
-            const u = URL.createObjectURL(new Blob(parts, { type: mime }));
-            urls.current.add(u);
-            clip(u);
-          } else
-            warn("No recording captured. Try again or use the timer alone.");
-          show("review");
+          try {
+            if (parts.length) {
+              const mime = parts[0].type || r.mimeType;
+              const ext = mime.includes("mp4")
+                ? withVideo
+                  ? "mp4"
+                  : "m4a"
+                : mime.includes("ogg")
+                  ? "ogg"
+                  : "webm";
+              nameClip(
+                "USK-answer-" +
+                  (answers.length + 1) +
+                  "-" +
+                  Date.now() +
+                  "." +
+                  ext,
+              );
+              const u = URL.createObjectURL(new Blob(parts, { type: mime }));
+              urls.current.add(u);
+              clip(u);
+            } else
+              warn("No recording captured. Try again or use the timer alone.");
+          } catch {
+            warn("Could not prepare playback. Retry or type your answer.");
+          } finally {
+            show("review");
+          }
         };
+        completeRecording.current = complete;
+        r.onstop = () => complete(false);
         if (withVideo && preview.current) {
           video.current = stream;
           preview.current.muted = true;
           preview.current.srcObject = stream;
           view(true);
         }
-        r.start();
+        r.start(1000);
       } catch {
         stop(stream);
         if (id === request.current) {
           rec.current = null;
+          completeRecording.current = null;
           if (withVideo) closeCamera();
           warn(
             withVideo
@@ -611,7 +643,12 @@ export default function Studio() {
                 Cancel permission request
               </button>
             )}
-            {phase === "saving" && <p>Preparing playback…</p>}
+            {phase === "saving" && (
+              <p>
+                Preparing playback… If interrupted, we’ll try to open any
+                available recording within 6 seconds.
+              </p>
+            )}
             {phase === "active" && (
               <div className={s.line}>
                 <button className={s.go} onClick={finish}>
