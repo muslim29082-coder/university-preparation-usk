@@ -12,8 +12,48 @@ type Answer = {
   seconds: number;
   note: string;
   url: string;
+  filename: string;
+  filmed: boolean;
   checked: boolean;
 };
+function Playback({
+  url,
+  filename,
+  filmed,
+}: Pick<Answer, "url" | "filename" | "filmed">) {
+  return (
+    <>
+      {filmed ? (
+        <video
+          aria-label="Your recorded answer"
+          playsInline
+          controls
+          preload="metadata"
+          src={url}
+          style={{
+            display: "block",
+            width: "100%",
+            maxHeight: "50vh",
+            background: "#0e1d37",
+            borderRadius: 16,
+          }}
+        />
+      ) : (
+        <audio aria-label="Your answer" controls src={url} />
+      )}
+      <p>
+        <a
+          href={url}
+          download={filename}
+          style={{ textDecoration: "underline", fontWeight: 700 }}
+        >
+          Download {filmed ? "video" : "audio"}
+        </a>{" "}
+        · Save before leaving or restarting.
+      </p>
+    </>
+  );
+}
 function stop(stream?: MediaStream | null) {
   stream?.getTracks().forEach((t) => t.stop());
 }
@@ -44,6 +84,8 @@ export default function Studio() {
     [error, warn] = useState(""),
     [checked, mark] = useState(false),
     [camera, view] = useState(false),
+    [filename, nameClip] = useState(""),
+    [filmed, film] = useState(false),
     [mic, record] = useState(false);
   const preview = useRef<HTMLVideoElement>(null),
     video = useRef<MediaStream | null>(null),
@@ -84,6 +126,7 @@ export default function Studio() {
     cameraId.current++;
     stop(video.current);
     video.current = null;
+    if (preview.current) preview.current.srcObject = null;
     view(false);
   }
   function silence() {
@@ -120,9 +163,9 @@ export default function Studio() {
     alive.current = true;
     function hide() {
       if (document.hidden) {
+        if (deadline.current) finish();
         closeCamera();
         silence();
-        if (deadline.current) finish();
         if (!rec.current) request.current++;
         show((p) => (p === "waiting" ? "ready" : p));
       }
@@ -134,6 +177,7 @@ export default function Studio() {
       cameraId.current++;
       document.removeEventListener("visibilitychange", hide);
       silence();
+      if (rec.current?.state === "recording") rec.current.stop();
       stop(video.current);
       stop(rec.current?.stream);
       clear();
@@ -172,34 +216,66 @@ export default function Studio() {
       warn("Camera unavailable. You can continue without video.");
     }
   }
-  async function begin(audio: boolean) {
+  async function begin(audio: boolean, withVideo = false) {
     silence();
     warn("");
     record(audio);
+    film(withVideo);
+    if (withVideo) closeCamera();
     const id = ++request.current;
     if (audio) {
       show("waiting");
       let stream: MediaStream | undefined;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: withVideo
+            ? {
+                facingMode: "user",
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                frameRate: { ideal: 24 },
+              }
+            : false,
+        });
         if (request.current !== id) {
           stop(stream);
           return;
         }
-        const r = new MediaRecorder(stream),
+        if (withVideo && (!stream.getVideoTracks().length || !preview.current))
+          throw Error();
+        if (!stream.getAudioTracks().length) throw Error();
+        const r = new MediaRecorder(
+            stream,
+            withVideo ? { videoBitsPerSecond: 1100000 } : {},
+          ),
           parts: Blob[] = [];
         rec.current = r;
         r.ondataavailable = (e) => {
           if (e.data.size) parts.push(e.data);
         };
+        stream.getTracks().forEach(
+          (track) =>
+            (track.onended = () => {
+              if (alive.current && rec.current === r && deadline.current) {
+                warn(
+                  "Recording interrupted. Check playback before continuing.",
+                );
+                finish();
+              }
+            }),
+        );
         r.onerror = () => {
+          if (!alive.current || rec.current !== r) return;
           warn("Recording failed. Try again or type your answer.");
           finish();
         };
         r.onstop = () => {
           stop(r.stream);
+          if (!alive.current || id !== request.current || rec.current !== r)
+            return;
           rec.current = null;
-          if (!alive.current || id !== request.current) return;
+          if (withVideo) closeCamera();
           if (deadline.current) {
             time(
               Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)),
@@ -207,21 +283,45 @@ export default function Studio() {
             deadline.current = 0;
           }
           if (parts.length) {
-            const u = URL.createObjectURL(
-              new Blob(parts, { type: parts[0].type || r.mimeType }),
+            const mime = parts[0].type || r.mimeType;
+            const ext = mime.includes("mp4")
+              ? withVideo
+                ? "mp4"
+                : "m4a"
+              : mime.includes("ogg")
+                ? "ogg"
+                : "webm";
+            nameClip(
+              "USK-answer-" +
+                (answers.length + 1) +
+                "-" +
+                Date.now() +
+                "." +
+                ext,
             );
+            const u = URL.createObjectURL(new Blob(parts, { type: mime }));
             urls.current.add(u);
             clip(u);
-          } else warn("No audio captured. Try again or use the timer alone.");
+          } else
+            warn("No recording captured. Try again or use the timer alone.");
           show("review");
         };
+        if (withVideo && preview.current) {
+          video.current = stream;
+          preview.current.muted = true;
+          preview.current.srcObject = stream;
+          view(true);
+        }
         r.start();
       } catch {
         stop(stream);
-        rec.current = null;
         if (id === request.current) {
+          rec.current = null;
+          if (withVideo) closeCamera();
           warn(
-            "Microphone unavailable. Allow microphone access or choose Timer only.",
+            withVideo
+              ? "Camera or microphone unavailable. Allow both permissions or choose Audio only or Timer only."
+              : "Microphone unavailable. Allow microphone access or choose Timer only.",
           );
           show("ready");
         }
@@ -238,6 +338,8 @@ export default function Studio() {
     index(n);
     write("");
     clip("");
+    film(false);
+    nameClip("");
     mark(false);
     time(limit);
     warn("");
@@ -248,7 +350,17 @@ export default function Studio() {
   function next(sub = "") {
     save([
       ...answers,
-      { question: q, topic, tip, seconds: limit - left, note, url, checked },
+      {
+        question: q,
+        topic,
+        tip,
+        seconds: limit - left,
+        note,
+        url,
+        filename,
+        filmed,
+        checked,
+      },
     ]);
     if (sub) {
       ready(i, sub);
@@ -268,6 +380,8 @@ export default function Studio() {
     silence();
     save([]);
     clip("");
+    film(false);
+    nameClip("");
     write("");
     warn("");
     index(0);
@@ -368,7 +482,7 @@ export default function Studio() {
                 {a.checked ? "✓" : "· Practise again"}
               </summary>
               <h3>{a.question}</h3>
-              {a.url && <audio controls src={a.url} />}
+              {a.url && <Playback {...a} />}
               <p>{a.note || "No notes"}</p>
               {review(a.note)}
               <p>{a.tip}</p>
@@ -388,7 +502,13 @@ export default function Studio() {
             </small>
             <progress value={i + 1} max={items.length} />
           </div>
-          <div className={s.stage}>
+          <div
+            className={s.stage}
+            hidden={phase === "review" && filmed}
+            style={
+              phase === "review" && filmed ? { display: "none" } : undefined
+            }
+          >
             <video hidden={!camera} ref={preview} muted playsInline autoPlay />
             {!camera && (
               <div className={s.wave} aria-hidden="true">
@@ -397,7 +517,10 @@ export default function Studio() {
                 ))}
               </div>
             )}
-            <button onClick={toggle}>
+            <button
+              disabled={phase === "waiting" || (filmed && phase !== "ready")}
+              onClick={toggle}
+            >
               {camera ? "Camera off" : "Camera on"}
             </button>
             <strong
@@ -414,7 +537,9 @@ export default function Studio() {
             <b>
               {phase === "active"
                 ? mic
-                  ? "● Recording audio"
+                  ? filmed
+                    ? "● Recording video + audio"
+                    : "● Recording audio"
                   : dictating
                     ? "● Dictating"
                     : "Timer only"
@@ -432,15 +557,17 @@ export default function Studio() {
             {phase === "ready" && (
               <>
                 <div className={s.line}>
-                  <button className={s.go} onClick={() => begin(true)}>
-                    Record answer
+                  <button className={s.go} onClick={() => begin(true, true)}>
+                    Video &amp; audio
                   </button>
+                  <button onClick={() => begin(true)}>Audio only</button>
                   <button onClick={() => begin(false)}>Timer only</button>
                   <button onClick={() => ask(q)}>Replay question</button>
                 </div>
                 <p>
-                  Start when ready. Switching apps ends this answer and turns
-                  off the camera.
+                  Only Video &amp; audio records your camera. Clips stay on this
+                  page and are cleared when you leave. Switching apps ends this
+                  answer and turns off the camera.
                 </p>
               </>
             )}
@@ -468,7 +595,7 @@ export default function Studio() {
                   show("ready");
                 }}
               >
-                Cancel microphone request
+                Cancel permission request
               </button>
             )}
             {phase === "saving" && <p>Preparing playback…</p>}
@@ -481,8 +608,13 @@ export default function Studio() {
             )}
             {phase === "review" && (
               <>
-                {url && <audio aria-label="Your answer" controls src={url} />}
-                <h3>Listen back · {clock(limit - left)} used</h3>
+                {url && (
+                  <Playback url={url} filename={filename} filmed={filmed} />
+                )}
+                <h3>
+                  {url ? (filmed ? "Watch back" : "Listen back") : "Review"} ·{" "}
+                  {clock(limit - left)} used
+                </h3>
                 <p>{tip}</p>
                 <p>
                   <strong>Try opening with </strong>“{example}”
