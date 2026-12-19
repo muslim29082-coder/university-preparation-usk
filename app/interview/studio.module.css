@@ -325,3 +325,36 @@
     transform: scale(0.75);
   }
 }
+.coach {
+  margin: 18px 0;
+  background: var(--soft);
+  padding: 18px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.coach button {
+  margin-top: 8px;
+}
+.coach .marked {
+  font-size: 18px;
+  color: inherit;
+  line-height: 1.9;
+}
+.marked del,
+.marked strong,
+.coach mark {
+  border-radius: 5px;
+  padding: 2px 4px;
+}
+.marked del {
+  color: #932435;
+  background: #ffdee4;
+}
+.marked strong {
+  color: #075645;
+  background: #adf2dc;
+}
+.coach mark {
+  color: #714007;
+  background: #ffeab1;
+}

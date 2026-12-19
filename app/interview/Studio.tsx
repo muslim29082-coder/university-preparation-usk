@@ -1,10 +1,19 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Coach, probe, useSpeech, Progress } from "./Coach";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { sets, tips } from "./questions";
 import s from "./studio.module.css";
-type Answer = { seconds: number; note: string; url: string; checked: boolean };
+type Answer = {
+  question: string;
+  topic: string;
+  tip: string;
+  seconds: number;
+  note: string;
+  url: string;
+  checked: boolean;
+};
 function stop(stream?: MediaStream | null) {
   stream?.getTracks().forEach((t) => t.stop());
 }
@@ -44,8 +53,29 @@ export default function Studio() {
     urls = useRef(new Set<string>()),
     request = useRef(0),
     cameraId = useRef(0);
-  const items = sets[set].items,
-    [topic, q, tip, example] = items[i];
+  const [follow, extra] = useState("");
+  const speech = useSpeech();
+  const items = sets[set].items;
+  const [topic, q, tip, example] = follow
+    ? [
+        "Follow-up",
+        follow,
+        "Make one clear point, then explain it with a specific example.",
+        "One example that comes to mind is…",
+      ]
+    : items[i];
+  const [dictating, dictate] = useState(false);
+  function transcribe() {
+    silence();
+    warn("");
+    if (speech.start(write, finish)) {
+      dictate(true);
+      record(false);
+      deadline.current = Date.now() + limit * 1000;
+      show("active");
+    }
+  }
+
   function clear() {
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     urls.current.clear();
@@ -78,6 +108,7 @@ export default function Studio() {
     if (!deadline.current) return;
     time(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
     deadline.current = 0;
+    speech.stop();
     const r = rec.current;
     if (r && r.state !== "inactive") {
       show("saving");
@@ -92,7 +123,7 @@ export default function Studio() {
         closeCamera();
         silence();
         if (deadline.current) finish();
-        request.current++;
+        if (!rec.current) request.current++;
         show((p) => (p === "waiting" ? "ready" : p));
       }
     }
@@ -200,7 +231,10 @@ export default function Studio() {
     deadline.current = Date.now() + limit * 1000;
     show("active");
   }
-  function ready(n: number) {
+  function ready(n: number, sub = "") {
+    speech.abort();
+    extra(sub);
+    dictate(false);
     index(n);
     write("");
     clip("");
@@ -208,11 +242,18 @@ export default function Studio() {
     time(limit);
     warn("");
     show("ready");
-    ask(items[n][1]);
+    ask(sub || items[n][1]);
     window.scrollTo(0, 0);
   }
-  function next() {
-    save([...answers, { seconds: limit - left, note, url, checked }]);
+  function next(sub = "") {
+    save([
+      ...answers,
+      { question: q, topic, tip, seconds: limit - left, note, url, checked },
+    ]);
+    if (sub) {
+      ready(i, sub);
+      return;
+    }
     if (i + 1 === items.length) {
       closeCamera();
       show("done");
@@ -220,6 +261,8 @@ export default function Studio() {
     } else ready(i + 1);
   }
   function reset() {
+    speech.abort();
+    extra("");
     clear();
     closeCamera();
     silence();
@@ -293,10 +336,11 @@ export default function Studio() {
             </div>
             <p>
               Original practice questions, not official USK questions. Camera
-              and microphone are optional. Audio and notes stay on this page and
-              are cleared when you leave or restart. Avoid personal or patient
-              details.
+              and microphone are optional. Recordings and notes stay on this
+              page and are cleared when you leave or restart. Avoid personal or
+              patient details.
             </p>
+            <Progress />
           </div>
         </>
       ) : phase === "done" ? (
@@ -308,17 +352,26 @@ export default function Studio() {
             {clock(answers.reduce((a, b) => a + b.seconds, 0))} answer time ·{" "}
             {answers.filter((a) => a.checked).length} marked confident
           </p>
+          <Progress
+            entry={{
+              date: 0,
+              count: answers.length,
+              confident: answers.filter((a) => a.checked).length,
+              seconds: answers.reduce((sum, a) => sum + a.seconds, 0),
+              set,
+            }}
+          />
           {answers.map((a, n) => (
             <details key={n}>
               <summary>
-                {n + 1}. {items[n][0]} · {clock(a.seconds)}{" "}
+                {n + 1}. {a.topic} · {clock(a.seconds)}{" "}
                 {a.checked ? "✓" : "· Practise again"}
               </summary>
-              <h3>{items[n][1]}</h3>
+              <h3>{a.question}</h3>
               {a.url && <audio controls src={a.url} />}
               <p>{a.note || "No notes"}</p>
               {review(a.note)}
-              <p>{items[n][2]}</p>
+              <p>{a.tip}</p>
             </details>
           ))}
           <div className={s.line}>
@@ -362,7 +415,9 @@ export default function Studio() {
               {phase === "active"
                 ? mic
                   ? "● Recording audio"
-                  : "Timer only"
+                  : dictating
+                    ? "● Dictating"
+                    : "Timer only"
                 : phase === "review"
                   ? "Review"
                   : phase === "ready"
@@ -372,6 +427,7 @@ export default function Studio() {
           </div>
           <div className={s.panel}>
             <h2 aria-live="polite">{q}</h2>
+            {speech.message && <p>{speech.message}</p>}
             {error && <p role="alert">{error}</p>}
             {phase === "ready" && (
               <>
@@ -388,6 +444,23 @@ export default function Studio() {
                 </p>
               </>
             )}
+            {phase === "ready" &&
+              (speech.supported ? (
+                <section className={s.coach}>
+                  <small>Optional · English dictation</small>
+                  <p>
+                    Your browser may send speech to its recognition service.
+                    This mode produces editable text instead of a recording. The
+                    timer starts when you tap. A pause may end dictation.
+                  </p>
+                  <button onClick={transcribe}>Speak &amp; transcribe</button>
+                </section>
+              ) : (
+                <p>
+                  For a transcript, choose Timer only and use the microphone on
+                  your English keyboard.
+                </p>
+              ))}
             {phase === "waiting" && (
               <button
                 onClick={() => {
@@ -419,10 +492,13 @@ export default function Studio() {
             {(phase === "active" || phase === "review") && (
               <>
                 <label>
-                  Type your answer or notes (optional)
+                  {dictating
+                    ? "English transcript · check for mistakes"
+                    : "Type your answer or notes (optional)"}
                   <textarea
                     rows={3}
                     maxLength={3000}
+                    readOnly={speech.listening}
                     value={note}
                     onChange={(e) => write(e.target.value)}
                     placeholder="I would…"
@@ -430,14 +506,18 @@ export default function Studio() {
                 </label>
                 {phase === "review" && (
                   <>
-                    {note.trim() && (
-                      <>
-                        <p>
-                          {note.trim().split(/\s+/).length} words · Basic phrase
-                          checks on typed text only
-                        </p>
-                        {review(note)}
-                      </>
+                    <Coach question={q} text={note} />
+                    {!follow && (
+                      <section className={s.coach}>
+                        <small>Optional follow-up</small>
+                        <p>{probe(note, set * 5 + i)}</p>
+                        <button
+                          disabled={speech.listening}
+                          onClick={() => next(probe(note, set * 5 + i))}
+                        >
+                          Answer follow-up
+                        </button>
+                      </section>
                     )}
                     <label>
                       <input
@@ -448,7 +528,11 @@ export default function Studio() {
                       I feel confident about this answer
                     </label>
                     <div className={s.line}>
-                      <button className={s.go} onClick={next}>
+                      <button
+                        className={s.go}
+                        disabled={speech.listening}
+                        onClick={() => next()}
+                      >
                         {i + 1 === items.length
                           ? "See summary"
                           : "Next question"}{" "}
@@ -460,7 +544,7 @@ export default function Studio() {
                             URL.revokeObjectURL(url);
                             urls.current.delete(url);
                           }
-                          ready(i);
+                          ready(i, follow);
                         }}
                       >
                         Discard & retry
