@@ -1,4 +1,5 @@
 "use client";
+import { EnglishAI } from "./EnglishAI";
 import { useEffect, useRef, useState } from "react";
 import { Coach, probe, useSpeech, Progress } from "./Coach";
 import { useHistory } from "./History";
@@ -659,6 +660,9 @@ export default function Studio() {
                 </label>
                 {phase === "review" && (
                   <>
+                    {!speech.listening && (
+                      <EnglishAI url={url} text={note} write={write} />
+                    )}
                     <Coach question={q} text={note} />
                     {!follow && (
                       <section className={s.coach}>
