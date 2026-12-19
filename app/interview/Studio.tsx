@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Coach, probe, useSpeech, Progress } from "./Coach";
+import { useHistory } from "./History";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { sets, tips } from "./questions";
@@ -49,7 +50,7 @@ function Playback({
         >
           Download {filmed ? "video" : "audio"}
         </a>{" "}
-        · Save before leaving or restarting.
+        · Download a copy to your device.
       </p>
     </>
   );
@@ -97,6 +98,7 @@ export default function Studio() {
     cameraId = useRef(0);
   const [follow, extra] = useState("");
   const speech = useSpeech();
+  const archive = useHistory();
   const items = sets[set].items;
   const [topic, q, tip, example] = follow
     ? [
@@ -450,12 +452,13 @@ export default function Studio() {
             </div>
             <p>
               Original practice questions, not official USK questions. Camera
-              and microphone are optional. Recordings and notes stay on this
-              page and are cleared when you leave or restart. Avoid personal or
-              patient details.
+              and microphone are optional. Clips stay on this page unless you
+              save them to history or download them. Unsaved clips and notes are
+              cleared on exit or restart. Avoid personal or patient details.
             </p>
             <Progress />
           </div>
+          {archive.history}
         </>
       ) : phase === "done" ? (
         <div className={s.panel}>
@@ -482,14 +485,23 @@ export default function Studio() {
                 {a.checked ? "✓" : "· Practise again"}
               </summary>
               <h3>{a.question}</h3>
-              {a.url && <Playback {...a} />}
+              {a.url && (
+                <>
+                  <Playback {...a} />
+                  {archive.button(a)}
+                </>
+              )}
               <p>{a.note || "No notes"}</p>
               {review(a.note)}
               <p>{a.tip}</p>
             </details>
           ))}
           <div className={s.line}>
-            <button className={s.go} onClick={reset}>
+            <button
+              disabled={!!archive.pending}
+              className={s.go}
+              onClick={reset}
+            >
               Clear & start over
             </button>
           </div>
@@ -565,9 +577,9 @@ export default function Studio() {
                   <button onClick={() => ask(q)}>Replay question</button>
                 </div>
                 <p>
-                  Only Video &amp; audio records your camera. Clips stay on this
-                  page and are cleared when you leave. Switching apps ends this
-                  answer and turns off the camera.
+                  Only Video &amp; audio records your camera. Save your clip in
+                  Review to keep it. Switching apps ends this answer and turns
+                  off the camera.
                 </p>
               </>
             )}
@@ -609,7 +621,16 @@ export default function Studio() {
             {phase === "review" && (
               <>
                 {url && (
-                  <Playback url={url} filename={filename} filmed={filmed} />
+                  <>
+                    <Playback url={url} filename={filename} filmed={filmed} />
+                    {archive.button({
+                      url,
+                      filename,
+                      filmed,
+                      question: q,
+                      seconds: limit - left,
+                    })}
+                  </>
                 )}
                 <h3>
                   {url ? (filmed ? "Watch back" : "Listen back") : "Review"} ·{" "}
@@ -644,7 +665,7 @@ export default function Studio() {
                         <small>Optional follow-up</small>
                         <p>{probe(note, set * 5 + i)}</p>
                         <button
-                          disabled={speech.listening}
+                          disabled={speech.listening || !!archive.pending}
                           onClick={() => next(probe(note, set * 5 + i))}
                         >
                           Answer follow-up
@@ -662,7 +683,7 @@ export default function Studio() {
                     <div className={s.line}>
                       <button
                         className={s.go}
-                        disabled={speech.listening}
+                        disabled={speech.listening || !!archive.pending}
                         onClick={() => next()}
                       >
                         {i + 1 === items.length
@@ -671,6 +692,7 @@ export default function Studio() {
                         <Icon name="right" />
                       </button>
                       <button
+                        disabled={!!archive.pending}
                         onClick={() => {
                           if (url) {
                             URL.revokeObjectURL(url);
