@@ -6,6 +6,7 @@ import './globals.css'
 import './planner.css'
 
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest", icons:{apple:"/icon/180.png"}, appleWebApp:{capable:true,title:"USK Preparation"},
   title: {
     default: 'University Preparation of USK',
     template: '%s | USK Preparation'

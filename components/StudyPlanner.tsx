@@ -1,4 +1,5 @@
 "use client";
+import {Alerts,disconnect} from "./Alerts";
 import { Library } from "./Learning";
 
 import { useEffect, useState, useRef, type FormEvent } from "react";
@@ -204,6 +205,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
   async function signOut() {
     setBusy(true);
     try {
+      await disconnect().catch(()=>{});
       const { error } = await db.auth.signOut();
       if (error) throw error;
       router.replace("/login");
@@ -290,6 +292,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
               Admin
             </Link>
           )}
+          <Alerts uid={user.id}/>
           <Link href="/profile" aria-label="My profile" className="avatar">
             {model.profile.photo ? (
               <img alt="" src={model.profile.photo} />
