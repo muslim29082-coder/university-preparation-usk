@@ -247,9 +247,24 @@ export default function HomeHub() {
                     </ul>
                   </details>
                 ) : (
-                  <Link href="/dashboard">
-                    {en ? "Open" : "เข้า"} USK Preparation <Icon name="right" />
-                  </Link>
+                  <>
+                    {" "}
+                    <Link href="/dashboard">
+                      {en ? "Open" : "เข้า"} USK Preparation{" "}
+                      <Icon name="right" />
+                    </Link>
+                    <Link
+                      href="/interview"
+                      style={{
+                        marginTop: 10,
+                        background: "transparent",
+                        color: "inherit",
+                        borderColor: "var(--edge)",
+                      }}
+                    >
+                      USK Mock Interview <Icon name="right" />
+                    </Link>
+                  </>
                 )}
               </div>
             </article>

@@ -362,6 +362,7 @@ function Board({ user, dashboard }: { user: Account; dashboard: boolean }) {
               Add task
             </button>
           </section>
+          {dashboard && <Link href="/interview" style={{display:"flex",alignItems:"center",justifyContent:"space-between",background:"var(--soft)",color:"var(--green)",borderRadius:16,padding:"16px 20px",fontWeight:700,marginTop:16}}>USK Mock Interview · English <Icon name="right"/></Link>}
           {dashboard && <Updates board={notices} />}
           {dashboard && <Countdown model={model} today={today} />}
           {(dashboard || path === "/todos") && (
