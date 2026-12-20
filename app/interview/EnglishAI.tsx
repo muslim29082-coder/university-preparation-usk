@@ -50,6 +50,21 @@ function Changes({
 }
 const choices: [RegExp, string, string][] = [
   [
+    /\bI want to be doctor\b/i,
+    "I want to be a doctor",
+    "Use a before the singular job title doctor.",
+  ],
+  [
+    /\bI enjoy to study\b/i,
+    "I enjoy studying",
+    "Use the -ing form after enjoy.",
+  ],
+  [
+    /\bI prefer study in the (?:morning|evening)\b/i,
+    "I prefer studying",
+    "Use prefer studying or prefer to study.",
+  ],
+  [
     /\b(?:feel|feels|felt) (?:more )?productivity\b/i,
     "productive",
     "Use an adjective after feel to describe your state.",
@@ -104,6 +119,10 @@ export function EnglishAI({
   text: string;
   write: (value: string) => void;
 }) {
+  const [detailed, detail] = useState(false);
+  const busy = useRef(false),
+    kind = useRef(""),
+    transcripts = useRef(new Map<string, string>());
   const [status, show] = useState(""),
     [error, warn] = useState(""),
     [answer, setAnswer] = useState(""),
@@ -111,22 +130,49 @@ export function EnglishAI({
   const worker = useRef<Worker>(),
     clock = useRef<ReturnType<typeof setTimeout>>();
   function stop() {
+    busy.current = false;
     clearTimeout(clock.current);
     worker.current?.terminate();
     worker.current = undefined;
   }
   useEffect(() => {
+    transcripts.current.clear();
+    setDraft("");
+    return stop;
+  }, [url]);
+  useEffect(() => {
+    if (busy.current) stop();
     setAnswer("");
     warn("");
     show("");
-    return stop;
   }, [text, url]);
   async function start(audio: boolean) {
-    if (worker.current) return;
+    if (busy.current) return;
     warn("");
-    setAnswer("");
+    const mode = audio ? (detailed ? "base" : "tiny") : "grammar";
+    const result = (value: string) => {
+      if (audio) {
+        transcripts.current.set(mode, value);
+        if (text.trim()) setDraft(value);
+        else write(value.slice(0, 3000));
+      } else setAnswer(value);
+    };
+    if (audio) {
+      setDraft("");
+      const cached = transcripts.current.get(mode);
+      if (cached) {
+        result(cached);
+        return;
+      }
+    } else setAnswer("");
+    if (kind.current !== mode) stop();
+    clearTimeout(clock.current);
+    kind.current = mode;
+    busy.current = true;
     show(audio ? "Reading audio…" : "Starting AI…");
+    let w: Worker | undefined;
     const fail = () => {
+      if (worker.current !== w || !busy.current) return;
       stop();
       show("");
       warn(
@@ -136,7 +182,7 @@ export function EnglishAI({
       );
     };
     try {
-      const w = new Worker("/usk-english.js", { type: "module" });
+      w = worker.current ?? new Worker("/usk-english.js", { type: "module" });
       worker.current = w;
       clock.current = setTimeout(fail, 240000);
       w.onerror = fail;
@@ -150,12 +196,11 @@ export function EnglishAI({
           fail();
           return;
         }
-        stop();
+        busy.current = false;
+        clearTimeout(clock.current);
+        clock.current = setTimeout(stop, 90000);
         show("");
-        if (audio) {
-          if (text.trim()) setDraft(data.output);
-          else write(data.output.slice(0, 3000));
-        } else setAnswer(data.output);
+        result(data.output);
       };
       if (audio) {
         const bytes = await (await fetch(url)).arrayBuffer();
@@ -168,12 +213,16 @@ export function EnglishAI({
           return;
         }
         show("Loading Whisper…");
-        w.postMessage({ samples }, [samples.buffer]);
+        w.postMessage({ samples, detailed }, [samples.buffer]);
       } else w.postMessage({ text });
     } catch {
       fail();
     }
   }
+  const unclear =
+    /\bhow (minutes|hours|seconds|days) (my|your|his|her|our|their)\b|\b(\w+)(?:\s+\1){2,}\b/i.test(
+      text,
+    );
   const hints = choices.filter(([re]) => re.test(text));
   if (!url && !text.trim()) return null;
   const long = text.split(/[.!?\n]/).some((x) => x.trim().length > 418);
@@ -182,10 +231,36 @@ export function EnglishAI({
       <small>AI · English speaking coach</small>
       <p>
         Runs on this device. First download over Wi-Fi recommended
-        {url ? " · Speech ~65 MB" : ""} · Grammar ~280 MB. Models load from
-        Hugging Face and jsDelivr. Your answer stays on this device during
-        analysis.
+        {url ? " · Fast ~65 MB or Detailed ~100 MB" : ""} · Grammar ~280 MB.
+        Models load from Hugging Face and jsDelivr. Your answer stays on this
+        device during analysis.
       </p>
+      {url && (
+        <div>
+          <div className={s.line} role="group" aria-label="Transcription model">
+            {[false, true].map((value) => (
+              <button
+                key={String(value)}
+                disabled={!!status}
+                aria-pressed={detailed === value}
+                className={detailed === value ? s.go : undefined}
+                onClick={() => {
+                  detail(value);
+                  setDraft("");
+                  warn("");
+                }}
+              >
+                {value ? "Detailed" : "Fast"}
+              </button>
+            ))}
+          </div>
+          <p>
+            {detailed
+              ? "Whisper Base · May catch more words. Takes longer."
+              : "Whisper Tiny · Quick first pass. Try Detailed if words sound wrong."}
+          </p>
+        </div>
+      )}
       <div className={s.line}>
         {status ? (
           <button
@@ -238,10 +313,20 @@ export function EnglishAI({
           </div>
         </>
       )}
+      {unclear && (
+        <p role="status">
+          <b>Check the transcript.</b> Some words look out of place or repeated.
+          Replay your answer and edit the text before using suggestions.
+        </p>
+      )}
       {answer && (
         <>
           <h3>AI grammar suggestions</h3>
-          <Changes source={text} suggestion={answer} />
+          {unclear ? (
+            <p>{answer}</p>
+          ) : (
+            <Changes source={text} suggestion={answer} />
+          )}
         </>
       )}
       {hints.length > 0 && (
@@ -257,8 +342,9 @@ export function EnglishAI({
       <details>
         <summary>About the models</summary>
         <p>
-          Whisper Tiny English · T5 Grammar Correction by Vennify, ONNX by
-          Xenova. Educational, non-commercial use.
+          Whisper Tiny English (Fast) or Base English (Detailed) · T5 Grammar
+          Correction by Vennify, ONNX by Xenova. Educational, non-commercial
+          use.
         </p>
         <a
           href="https://huggingface.co/Xenova/t5-base-grammar-correction"
