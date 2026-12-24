@@ -1,4 +1,5 @@
 "use client";
+import { Schedule } from "./Hadith";
 import { Library } from "./Learning";
 import { Management } from "./Assignments";
 import { useEffect, useState, useRef } from "react";
@@ -212,7 +213,7 @@ export function Admin({ board }: { board: Board }) {
         </div>
       </section>
       <nav className="tabs adminTabs">
-        {["Announcements", "Members", "Assignments", "Library"].map((t) => (
+        {["Announcements", "Members", "Assignments", "Library", "Hadith"].map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
@@ -223,7 +224,7 @@ export function Admin({ board }: { board: Board }) {
           </button>
         ))}
       </nav>
-      {tab === "Library" ? (
+      {tab === "Hadith" ? <Schedule /> : tab === "Library" ? (
         <Library manage />
       ) : tab !== "Announcements" ? (
         <Management members={tab === "Members"} />

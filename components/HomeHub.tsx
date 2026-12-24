@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTheme } from "./ThemeProvider";
 import { Icon } from "./Icons";
 import css from "./HomeHub.module.css";
@@ -9,14 +9,12 @@ const spaces = [
   {
     name: "IMBA",
     tag: "Learn & Grow",
-    palette: ["#eaf6ff", "#c0e3ff", "#82bef3", "#438be0", "#214da2"],
     th: "เตรียมสัมภาษณ์เข้า USK วางแผนอ่านหนังสือ และติดตามงานของคุณ",
     en: "Prepare for your USK interview, plan study sessions and track your tasks.",
   },
   {
     name: "RABBANI",
     tag: "Faith & Character",
-    palette: ["#e6faf0", "#a6e8cd", "#60c4a1", "#209378", "#075747"],
     th: "ทบทวนอัลกุรอาน เรียนรู้ศาสนา และบันทึกการพัฒนาตนเอง",
     en: "Review the Qur’an, study Islam and reflect on your personal growth.",
     plans: [
@@ -35,7 +33,6 @@ const spaces = [
   {
     name: "BTM",
     tag: "Finance & Responsibility",
-    palette: ["#fff8df", "#ffe49c", "#f8bf54", "#dd862b", "#92420e"],
     th: "ฝึกวางแผนออมเงิน จดรายรับรายจ่าย และเรียนรู้การเงินอิสลาม",
     en: "Set savings goals, track daily spending and explore Islamic finance.",
     plans: [
@@ -48,229 +45,416 @@ const spaces = [
     ],
   },
 ];
-function Landscape({ index }: { index: number }) {
-  const [sky, haze, far, near, ink] = spaces[index].palette;
-  return (
-    <svg
-      className={css.scene}
-      preserveAspectRatio="xMidYMid slice"
-      viewBox="0 0 360 190"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <defs>
-        <linearGradient id={"sky" + index} x2="0" y2="1">
-          <stop stopColor={sky} />
-          <stop offset="1" stopColor={haze} />
-        </linearGradient>
-      </defs>
-      <path fill={"url(#sky" + index + ")"} d="M0 0H360V190H0Z" />
-      <circle cx="253" cy="82" r="43" fill="#fffdf1" />
-      <path
-        fill="white"
-        opacity=".8"
-        d="M27 85q9-10 27-9 16-28 42-4 22-3 29 13ZM270 101q13-13 26-9 17-29 39-4 17-1 25 13Z"
-      />
-      <path fill={far} d="M0 113Q65 95 147 132T360 100V190H0Z" />
-      <path fill={near} d="M0 127Q70 161 165 141T360 133V190H0Z" />
-      <path
-        stroke={ink}
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-        d="M124 42q6 0 9 5 2-6 9-8M101 51q4 0 7 4 2-4 7-5"
-      />
-      {index === 0 ? (
-        <g>
-          <path fill={ink} d="M114 158V98H246V158Z" />
-          <path
-            fill={sky}
-            d="M121 101H239V108H121ZM115 147H245V153H115ZM108 154H252V160H108Z"
-          />
-          {[126, 148, 170, 192, 214].map((x) => (
-            <g key={x}>
-              <path fill="white" d={`M${x} 108h12v39h-12Z`} />
-              <path fill={haze} d={`M${x + 8} 108h4v39h-4Z`} />
-            </g>
-          ))}
-          <path fill={ink} d="M180 58L103 96V102H257V96Z" />
-          <path fill={far} d="M180 67L124 94H236Z" />
-          <circle cx="180" cy="83" r="7" fill="white" />
-        </g>
-      ) : index === 1 ? (
-        <g>
-          {[111, 249].map((x) => (
-            <g key={x} transform={`translate(${x} 74)`}>
-              <path fill={sky} d="M-6 9H6V87H-6Z" />
-              <path fill={ink} d="M0-17L-8 7H8ZM-10 17H10V22H-10Z" />
-            </g>
-          ))}
-          <path
-            fill={ink}
-            d="M137 112C129 77 165 78 180 48C195 78 231 77 223 112Z"
-          />
-          <path fill={near} d="M147 111Q140 91 180 57Q159 90 165 111Z" />
-          <path fill={ink} d="M185 32a9 9 0 1 0 5 10 8 8 0 0 1-5-10" />
-          <path fill={sky} d="M125 108H235V165H125Z" />
-          {[148, 180, 212].map((x) => (
-            <path
-              key={x}
-              fill={ink}
-              d={`M${x - 11} 164v-25q0-11 11-18 11 7 11 18v25Z`}
-            />
-          ))}
-        </g>
-      ) : (
-        <g>
-          <path
-            stroke="#20604b"
-            strokeWidth="5"
-            fill="none"
-            d="M178 140Q184 87 165 67M179 108L207 82"
-          />
-          <path fill="#14795d" d="M178 90Q130 94 124 44Q174 43 178 90Z" />
-          <path fill="#379e70" d="M181 102Q188 57 236 62Q226 105 181 102Z" />
-          {[0, 1, 2, 3].map((i) => (
-            <rect
-              key={i}
-              x={137 + (i % 2) * 4}
-              y={113 + i * 12}
-              width="83"
-              height="13"
-              rx="6"
-              stroke={ink}
-              strokeWidth="2"
-              fill={i % 2 ? far : haze}
-            />
-          ))}
-          <circle
-            cx="228"
-            cy="138"
-            r="25"
-            fill={far}
-            stroke={ink}
-            strokeWidth="3"
-          />
-          <circle cx="228" cy="138" r="19" fill={haze} />
-          <path fill={near} d="M228 124l9 14-9 14-9-14Z" />
-        </g>
-      )}
-      {[68, 87, 275, 294].map((x, i) => (
-        <g key={x} fill={ink}>
-          <rect x={x - 2} y="137" width="4" height="35" />
-          <ellipse cx={x} cy={i % 2 ? 135 : 123} rx="11" ry={i % 2 ? 18 : 27} />
-        </g>
-      ))}
-      <path fill={ink} d="M0 145Q52 129 132 162T360 143V190H0Z" />
-      <path fill={near} d="M0 178Q59 201 174 169T360 162V190H0Z" />
-      <path
-        fill={ink}
-        opacity=".65"
-        d="M0 173Q104 151 203 177T360 174V190H0Z"
-      />
-    </svg>
-  );
+import { collection, reading, today, Source } from "./Hadith";
+import { createClient } from "@/lib/supabase";
+import { Alerts } from "./Alerts";
+
+type Notice = { title: string; body: string; id: string };
+function hijri(day: string) {
+  try {
+    const fmt = new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "Asia/Bangkok",
+    });
+    return fmt.resolvedOptions().calendar.startsWith("islamic")
+      ? " · " + fmt.format(new Date(day))
+      : "";
+  } catch {
+    return "";
+  }
 }
 export default function HomeHub() {
-  const [en, set] = useState(false);
+  const [en, set] = useState(false),
+    [day, date] = useState(""),
+    [special, pick] = useState<{ day: string; id: number }>(),
+    [uid, user] = useState(""),
+    [name, greet] = useState(""),
+    [notes, announce] = useState<Notice[]>([]),
+    [panel, open] = useState(""),
+    [q, search] = useState(""),
+    [saved, save] = useState<number[]>([]),
+    [error, warn] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { theme, toggleTheme } = useTheme();
+  const t = (th: string, eng: string) => (en ? eng : th);
+  const key = "insan-favorites-" + (uid || "guest");
   useEffect(() => {
     try {
       set(localStorage.getItem("insan-lang") === "en");
     } catch {}
+    const refresh = () => date(today());
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    const db = createClient();
+    const { data } = db.auth.onAuthStateChange((_, session) => {
+      user(session?.user.id || "");
+      const first =
+        session?.user.email?.split("@")[0].split(/[._+0-9-]/)[0] || "";
+      greet(first.charAt(0).toUpperCase() + first.slice(1));
+    });
+    return () => {
+      clearInterval(timer);
+      data.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
-  const { theme, toggleTheme } = useTheme();
+  useEffect(() => {
+    let active = true;
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      save(
+        collection
+          .filter((x) => Array.isArray(list) && list.includes(x.id))
+          .map((x) => x.id),
+      );
+    } catch {
+      save([]);
+    }
+    announce([]);
+    if (!uid) return;
+    const db = createClient();
+    db.from("study_profiles")
+      .select("nickname")
+      .eq("user_id", uid)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data?.nickname) greet(data.nickname);
+      });
+    db.from("usk_notices")
+      .select("id,title,body")
+      .eq("published", true)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => {
+        if (active) announce(data || []);
+      });
+    return () => {
+      active = false;
+    };
+  }, [key, uid, day]);
+  useEffect(() => {
+    if (!day) return;
+    let active = true;
+    const load = () => {
+      if (!document.hidden)
+        createClient()
+          .from("insan_hadith_days")
+          .select("number")
+          .eq("day", day)
+          .maybeSingle()
+          .then(({ data, error }) => {
+            if (active && !error) pick({ day, id: data?.number });
+          });
+    };
+    load();
+    window.addEventListener("focus", load);
+    const timer = setInterval(load, 300000);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", load);
+      clearInterval(timer);
+    };
+  }, [day]);
+  useEffect(() => {
+    if (panel) {
+      dialog.current?.showModal();
+      dialog.current?.scrollTo(0, 0);
+    }
+  }, [panel]);
+  function show(id: string) {
+    search("");
+    warn("");
+    open(id);
+  }
+  const h = reading(
+    day || "2026-12-24",
+    special?.day === day ? special?.id : undefined,
+  );
+  const bookmark = (id: number) => (
+    <button
+      className={css.mark}
+      aria-label={t("บันทึกฮะดีษบนอุปกรณ์นี้", "Bookmark on this device")}
+      aria-pressed={saved.includes(id)}
+      onClick={() => {
+        const next = saved.includes(id)
+          ? saved.filter((n) => n !== id)
+          : [...saved, id];
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+          save(next);
+          warn("");
+        } catch {
+          warn(t("บันทึกบนเครื่องนี้ไม่ได้", "Cannot save on this device"));
+        }
+      }}
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        fill={saved.includes(id) ? "currentColor" : "none"}
+      >
+        <path d="M5 21V5Q5 3 7 3H17Q19 3 19 5V21L12 16Z" />
+      </svg>
+    </button>
+  );
+  const pages = [
+    ["USK Mock Interview", "/interview", "สัมภาษณ์ speaking"],
+    ["USK Preparation", "/dashboard", "แดชบอร์ด"],
+    ["Study Tasks", "/todos", "งาน"],
+    ["Calendar", "/calendar", "ปฏิทิน"],
+    ["Journey", "/journey", "เป้าหมาย"],
+    ["Library", "/library", "คลังบทเรียน"],
+  ];
+  const space = spaces.find((s) => s.name === panel);
+  const detail = collection.find((x) => String(x.id) === panel);
+  const links = (list: string[][]) =>
+    list.map(([label, to]) =>
+      to.startsWith("/") ? (
+        <Link className={css.item} key={to} href={to}>
+          {label}
+          <Icon name="right" />
+        </Link>
+      ) : (
+        <button className={css.item} key={to} onClick={() => show(to)}>
+          {label}
+          <Icon name="right" />
+        </button>
+      ),
+    );
+  const results = [
+    ...spaces.map((x) => [x.name, x.name, x.en + x.th + x.tag]),
+    ...pages,
+    ...collection.map((x) => [
+      t(x.th, x.en),
+      String(x.id),
+      "ฮะดีษ hadith " + x.en + x.th + x.ar,
+    ]),
+    ...notes.map((x) => [x.title, "notice" + x.id, x.body]),
+  ].filter((x) => x.join(" ").toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <main className={css.home} lang={en ? "en" : "th"}>
-      <header>
-        <div>
+      <div className={css.bar}>
+        <div className={css.top}>
           <strong>
-            <svg viewBox="0 0 40 40" width="40" aria-hidden="true">
-              <rect width="40" height="40" rx="13" fill="#096b60" />
-              <circle cx="20" cy="11" r="4" fill="white" />
-              <path fill="#9cf4ce" d="M7 15Q20 15 19 32Q7 30 7 15" />
-              <path fill="white" d="M33 15Q20 15 21 32Q33 30 33 15" />
+            <svg width="36" viewBox="0 0 40 40" aria-hidden>
+              <path fill="#009b80" d="M2 4 20 13V37L2 28Z" />
+              <path fill="#61d6b6" d="M38 4 20 13V37L38 28Z" />
             </svg>
             INSAN
           </strong>
           <button
-            onClick={() => {
-              set(!en);
-              try {
-                localStorage.setItem("insan-lang", en ? "th" : "en");
-              } catch {}
-            }}
+            className={css.find}
+            onClick={() => show("search")}
+            aria-label={t("ค้นหาทุกพื้นที่", "Search all spaces")}
           >
-            {en ? "ไทย" : "English"}
+            <Icon name="search" size={22} />
+            <span>{t("ค้นหาทุกพื้นที่", "Search all spaces")}</span>
           </button>
           <button
-            aria-label={en ? "Switch theme" : "สลับโหมดสี"}
+            aria-label={t("สลับโหมดสี", "Switch theme")}
             onClick={toggleTheme}
           >
-            <Icon name={theme === "dark" ? "sun" : "moon"} />
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={23} />
+          </button>
+          {uid ? (
+            <div className={"planner " + css.alerts}>
+              <Alerts key={uid} uid={uid} />
+            </div>
+          ) : (
+            <Link href="/login" aria-label="Notifications">
+              <svg
+                width="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4" />
+              </svg>
+            </Link>
+          )}
+          <button
+            aria-label="Profile"
+            className={css.avatar}
+            onClick={() => show("profile")}
+          >
+            {name[0] || <Icon name="person" />}
           </button>
         </div>
-      </header>
-      <section>
-        <h1>{en ? "Your learning spaces" : "พื้นที่เรียนรู้ของคุณ"}</h1>
-        <p>{en ? "Choose a space to get started." : "เลือกพื้นที่ที่อยากเรียนรู้วันนี้"}</p>
+      </div>
+      <section className={css.content}>
+        <h1>Assalamu Alaikum{name ? ", " + name : ""}!</h1>
+        <div className={css.date}>
+          <Icon name="date" />
+          {day &&
+            new Date(day).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              timeZone: "Asia/Bangkok",
+            }) + hijri(day)}
+        </div>
+        <div className={css.daily}>
+          <button className={css.quote} onClick={() => show(String(h.id))}>
+            <span aria-hidden>“</span>
+            <div>
+              <small>
+                <b>{t("ฮะดีษประจำวัน", "Daily Hadith")}</b> Sahih al-Bukhari{" "}
+                {h.id}
+              </small>
+              <p>{t(h.th, h.en)}</p>
+            </div>
+          </button>
+          {bookmark(h.id)}
+        </div>
+        {error && !panel && <p role="alert">{error}</p>}
         <div className={css.grid}>
           {spaces.map((s, i) => (
-            <article key={s.name}>
-              <Landscape index={i} />
-              <div className={css.body}>
-                <div className={css.row}>
-                  <h2 lang="en">{s.name}</h2>
-                  <span
-                    style={{ color: s.palette[4], background: s.palette[0] }}
-                  >
-                    {s.plans
-                      ? en
-                        ? "Planned"
-                        : "อยู่ในแผน"
-                      : en
-                        ? "Available"
-                        : "เปิดใช้งาน"}
-                  </span>
-                </div>
-                <b lang="en">{s.tag}</b>
-                <p>{en ? s.en : s.th}</p>
-                {s.plans ? (
-                  <details>
-                    <summary>
-                      {en ? "Explore plans" : "ดูแผนพัฒนา"}
-                      <Icon name="plus" />
-                    </summary>
-                    <ul>
-                      {s.plans[en ? 1 : 0].map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : (
-                  <>
-                    {" "}
-                    <Link href="/dashboard">
-                      {en ? "Open" : "เข้า"} USK Preparation{" "}
-                      <Icon name="right" />
-                    </Link>
-                    <Link
-                      href="/interview"
-                      style={{
-                        marginTop: 10,
-                        background: "transparent",
-                        color: "inherit",
-                        borderColor: "var(--edge)",
-                      }}
-                    >
-                      USK Mock Interview <Icon name="right" />
-                    </Link>
-                  </>
-                )}
+            <button
+              key={s.name}
+              className={css.card}
+              onClick={() => show(s.name)}
+            >
+              <div className={css.art} aria-hidden />
+              <div className={css.label}>
+                {s.name}
+                <i>→</i>
               </div>
-            </article>
+              <div className={css.tag}>{s.tag}</div>
+            </button>
           ))}
         </div>
+        <button className={css.notice} onClick={() => show("notices")}>
+          <Icon name="book" size={22} />
+          <b>{t("ประกาศ", "News")}</b>
+          <span>
+            {notes[0]?.title || t("ยินดีต้อนรับสู่ INSAN", "Welcome to INSAN")}
+          </span>
+          <Icon name="right" />
+        </button>
       </section>
+      <dialog ref={dialog} className={css.dialog} onClose={() => open("")}>
+        <button
+          aria-label="Close"
+          className={css.close}
+          onClick={() => dialog.current?.close()}
+        >
+          ×
+        </button>
+        {panel === "profile" && (
+          <>
+            <h2>{name || "INSAN"}</h2>
+            {links([
+              [
+                uid ? t("โปรไฟล์", "Profile") : t("เข้าสู่ระบบ", "Sign in"),
+                uid ? "/profile" : "/login",
+              ],
+              [t("ฮะดีษที่บันทึกไว้", "Saved hadiths"), "saved"],
+            ])}
+            <button
+              className={css.item}
+              onClick={() => {
+                set(!en);
+                try {
+                  localStorage.setItem("insan-lang", en ? "th" : "en");
+                } catch {}
+              }}
+            >
+              {en ? "ไทย" : "English"}
+            </button>
+          </>
+        )}
+        {panel === "search" && (
+          <>
+            <h2>{t("ค้นหาทุกพื้นที่", "Search all spaces")}</h2>
+            <input
+              autoFocus
+              type="search"
+              value={q}
+              onChange={(e) => search(e.target.value)}
+              placeholder={t(
+                "ค้นหาเมนู ฮะดีษ และประกาศ",
+                "Search navigation, hadiths and news",
+              )}
+            />
+            {results.length ? links(results) : t("ไม่พบผลลัพธ์", "No results")}
+          </>
+        )}
+        {space && (
+          <>
+            <h2>{space.name}</h2>
+            <p>{t(space.th, space.en)}</p>
+            {space.plans ? (
+              <>
+                <h3>{t("แผนพัฒนา", "Planned")}</h3>
+                {space.plans[en ? 1 : 0].map((x) => (
+                  <p key={x}>• {x}</p>
+                ))}
+              </>
+            ) : (
+              links(pages)
+            )}
+          </>
+        )}
+        {panel === "saved" && (
+          <>
+            <h2>{t("ฮะดีษที่บันทึกไว้", "Saved hadiths")}</h2>
+            <p>{t("เก็บไว้ในเบราว์เซอร์นี้เท่านั้น", "Stored only in this browser")}</p>
+            {saved.length
+              ? links(
+                  collection
+                    .filter((x) => saved.includes(x.id))
+                    .map((x) => [t(x.th, x.en), String(x.id)]),
+                )
+              : t("ยังไม่มีรายการ", "No bookmarks yet")}
+          </>
+        )}
+        {detail && (
+          <>
+            <h2>{t("ฮะดีษ", "Hadith")}</h2>
+            <div className={css.ref}>
+              <Source id={detail.id} />
+              {bookmark(detail.id)}
+            </div>
+            <p className={css.ar} lang="ar" dir="rtl">
+              {detail.ar}
+            </p>
+            <p>{t(detail.th, detail.en)}</p>
+            <small>
+              {t(
+                "คำแปลความหมายเฉพาะข้อความที่ยกมา",
+                "Meaning of the quoted passage",
+              )}
+            </small>
+            <h3>{t("ชวนคิดวันนี้", "Reflection")}</h3>
+            <p>{t(detail.idea, detail.tip)}</p>
+            {links([[t("ฮะดีษที่บันทึกไว้", "Saved hadiths"), "saved"]])}
+          </>
+        )}
+        {panel.startsWith("notice") && (
+          <>
+            <h2>{t("ประกาศ", "Announcements")}</h2>
+            {!notes.length && <p>{t("ยินดีต้อนรับสู่ INSAN", "Welcome to INSAN")}</p>}
+            {notes
+              .filter((n) => panel === "notices" || panel === "notice" + n.id)
+              .map((n) => (
+                <article key={n.id}>
+                  <h3>{n.title}</h3>
+                  <p>{n.body}</p>
+                </article>
+              ))}
+            {links([[t("ดูในแดชบอร์ด", "Open dashboard"), "/dashboard"]])}
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </dialog>
     </main>
   );
 }
